@@ -34,15 +34,16 @@
 
 ## ADR-003: Grounded Combat Calculator Extraction
 - **Developer:** Iskender (Combat Math & AI)
-- **Date:** [Fill upon implementation]
-- **Status:** PROPOSED
-- **Decision:** 
-- **Context & Problem:** 
-- **Alternatives Considered:** 
-- **Why Selected:** 
-- **Files Modified:** 
-- **Verification Method:** 
-- **Live Defense Demonstration:** 
+- **Date:** 2026-12-02
+- **Status:** IMPLEMENTED; headless rules verified, Studio verification pending.
+- **Decision:** Roblox shared Combat calculates a pure structured result; Match validates and commits it. AI damage estimates call the same calculator. UI renders the committed result.
+- **Context & Problem:** Damage was embedded in Match and results omitted unit types and retreat. The Roblox implementation supersedes the earlier engine proposal.
+- **Alternatives Considered:** Separate AI/UI formulas (risk of divergence); calculator owning mutable campaign state (harder to preview and test).
+- **Why Selected:** One deterministic calculation supports preview, AI scoring and server authority. Existing damage formula and spear bonus are preserved; reported damage is capped at remaining HP.
+- **Retreat:** Surviving defenders at <=30% maximum HP choose the lexicographically first free adjacent friendly traversable tile farther from the attacker. No such tile means blocked retreat. Retreat spends remaining budgets; it does not capture territory. Horse archers keep their range advantage; infantry keeps its configured attack/defense values.
+- **Files Modified:** Roblox shared Combat/Economy; server Match/AI; client Campaign; Config/Board/Renderer; native package and tests.
+- **Verification Method:** Lune rules adapter: 19 smoke and 17 focused check groups, plus ordinary-action win/loss reference simulations. Adapter RNG differs from Roblox Random. See Roblox/MANUAL_CHECKLIST.md for pending engine checks.
+- **Live Defense Demonstration:** Show horse-archer range, spear mounted counter, a surviving retreat and blocked escape, then inspect both unit types and damage in the combat report. Not yet recorded.
 
 ---
 
