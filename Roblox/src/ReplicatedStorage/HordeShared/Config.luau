@@ -35,6 +35,17 @@ C.Terrain={
  Ford={move=2,def=0,color=Color3.fromHex("709697"),height=.11},
 }
 C.Sizes={[12]=true,[14]=true,[16]=true}
+-- Five base colors; terrain silhouettes and crossing labels carry meaning too.
+C.Palette.ink=C.Palette.steel
+C.Factions.mongol.color=C.Palette.gold
+C.Factions.rus.color=C.Palette.snow
+for name,terrain in pairs(C.Terrain) do
+ terrain.color=(name=="Water" and C.Palette.steel) or
+  ((name=="Forest" or name=="Hills") and C.Palette.wood) or
+  (name=="Mountains" and C.Palette.snow) or
+  (name=="Ford" and C.Palette.gold) or C.Palette.steppe
+end
+C.Terrain.Bridge={move=1,def=0,color=C.Palette.wood,height=.19}
 C.FieldOrigin=Vector3.new(-260,1,-205)
 C.HexRadius=4.75
 C.MaxUnits=14
