@@ -6,7 +6,7 @@ local function enemies(s,u)
  local best,val
  for _,id in ipairs(s.unitOrder) do
   local v=s.units[id]
-  if v and v.faction~="rus" and B.distance(s.tiles[u.tile],s.tiles[v.tile])<=C.Units[u.kind].range then
+  if v and v.faction~="rus" and B.distance(s.tiles[u.tile],s.tiles[v.tile])==1 then
    local score=v.hp-M.damage(s,u,v)
    if not val or score<val then best,val=v,score end
   end
@@ -29,12 +29,22 @@ local function distances(s,goal)
 end
 function A.run(s)
  local count=0
- local own=s.cities.novgorod
- local cap=s.tiles[own.tile]
+ -- Prioritize the threatened owned settlement nearest an enemy.
+ local cap=s.tiles[s.cities.novgorod.tile]
  local threat
- for _,u in pairs(s.units) do
-  if u.faction=="mongol" and B.distance(s.tiles[u.tile],cap)<=3 then
-   if not threat or s.tiles[u.tile].id<threat.id then threat=s.tiles[u.tile] end
+ local threatDistance=math.huge
+ for _,cityId in ipairs(s.cityOrder) do
+  local city=s.cities[cityId]
+  if city.owner=="rus" then
+   for _,unitId in ipairs(s.unitOrder) do
+    local enemy=s.units[unitId]
+    if enemy and enemy.faction=="mongol" then
+     local distance=B.distance(s.tiles[enemy.tile],s.tiles[city.tile])
+     if distance<=3 and distance<threatDistance then
+      threatDistance=distance;threat=s.tiles[enemy.tile];cap=s.tiles[city.tile]
+     end
+    end
+   end
   end
  end
  for _,id in ipairs(s.unitOrder) do
@@ -42,7 +52,7 @@ function A.run(s)
   if u and u.faction=="rus" and not s.result then
    local victim=enemies(s,u)
    if victim and not u.attacked then if M.attack(s,"rus",id,victim.id) then count+=1 end end
-   local goal=threat
+   local goal=threat and cap
    if not goal then
     for _,k in ipairs({"sarkel","crossroads","sarai"}) do
      local city=s.cities[k]
@@ -72,7 +82,7 @@ function A.run(s)
   for _,id in ipairs(s.cityOrder) do
    if s.cities[id].owner=="rus" then
     if M.recruit(s,"rus",id,s.turn%2==0 and "spear" or "infantry") then count+=1 end
-    if threat and M.build(s,"rus",id,"fortress") then count+=1
+    if threat and id==s.tiles[cap.id].city and M.build(s,"rus",id,"fortress") then count+=1
     elseif M.build(s,"rus",id,s.turn%2==0 and "farm" or "lumber") then count+=1 end
    end
   end
