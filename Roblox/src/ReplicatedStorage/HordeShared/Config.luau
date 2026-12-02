@@ -1,5 +1,12 @@
 local C={}
 C.Palette={steel=Color3.fromHex("2B3A4A"),gold=Color3.fromHex("DAA520"),snow=Color3.fromHex("E8ECEF"),wood=Color3.fromHex("5C4033"),steppe=Color3.fromHex("6B8E23"),ink=Color3.fromHex("18232F")}
+C.SkirmishFactions={
+ mongol={start="Sarai",units={"archer","light","infantry"}},
+ cuman={start="Kipchak Camp",units={"archer","light","light"}},
+ byzantine={start="Cherson",units={"heavy","spear","infantry"}},
+ seljuk={start="Rayy",units={"archer","spear","light"}},
+ khwarazm={start="Urgench",units={"light","spear","infantry"}},
+}
 C.FactionOrder={"mongol","rus","cuman","byzantine","seljuk","khwarazm"}
 C.Factions={
  mongol={name="Mongol Khanate",color=Color3.fromHex("DAA520"),description="Mounted armies gain +1 movement. Steppe holdings yield extra food.",status="Playable",capital="Sarai"},

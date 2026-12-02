@@ -71,13 +71,18 @@ local function spawn(s,f,kind,t,ready)
  s.units[id]=u;table.insert(s.unitOrder,id);t.unit=id
  return u
 end
-function M.new(n,seed)
+function M.new(n,seed,faction)
  local s=B.generate(n,seed)
- s.turn=1;s.active="mongol";s.serial=0;s.units={};s.unitOrder={};s.events={}
- s.resources={mongol=copy(C.Start),rus=copy(C.Start)}
- s.stats={kills={mongol=0,rus=0},captures={mongol=0,rus=0},recruits={mongol=0,rus=0}}
+ local player=faction or "mongol"
+ local profile=assert(C.SkirmishFactions[player],"Unsupported player faction")
+ s.playerFaction=player
+ s.turn=1;s.active=player;s.serial=0;s.units={};s.unitOrder={};s.events={}
+ s.resources={[player]=copy(C.Start),rus=copy(C.Start)}
+ s.stats={kills={[player]=0,rus=0},captures={[player]=0,rus=0},recruits={[player]=0,rus=0}}
+ s.cities.sarai.name=profile.start
+ s.cities.sarai.owner=player
  local mid=math.floor(n/2)
- for _,p in ipairs({{"mongol","sarai",1,{"archer","light","infantry"}},{"rus","novgorod",n-2,{"infantry","spear","infantry"}}}) do
+ for _,p in ipairs({{player,"sarai",1,profile.units},{"rus","novgorod",n-2,{"infantry","spear","infantry"}}}) do
   local f,city,q,kinds=table.unpack(p)
   local c=s.cities[city]
   claim(s,s.tiles[c.tile],f)
@@ -86,7 +91,7 @@ function M.new(n,seed)
    local tile=s.tiles[B.key(point[1],point[2])]
    if C.Terrain[tile.terrain].move>2 then tile.terrain="Plains" end
    tile.owner=f
-   spawn(s,f,kinds[i],tile,f=="mongol")
+   spawn(s,f,kinds[i],tile,f==player)
   end
  end
  return s

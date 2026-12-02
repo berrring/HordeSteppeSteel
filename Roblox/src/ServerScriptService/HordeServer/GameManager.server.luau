@@ -2,17 +2,22 @@ local P=game:GetService("Players")
 P.CharacterAutoLoads=false
 local Shared=game.ReplicatedStorage:WaitForChild("HordeShared")
 local C=require(Shared.Config)
+local skirmish=Shared:GetAttribute("FrontierSkirmish")==true
 local M=require(script.Parent.Match)
 local AI=require(script.Parent.AI)
 local Renderer=require(script.Parent.Renderer)
 local remote=Shared.Remotes.Command
 local renderer=Renderer.new()
 local current,saved,host
+local busy=false
+local generation=0
 local last={}
 local function response(success,message)
- return {ok=success,message=message,state=current,hasSave=saved~=nil,income=current and M.income(current,"mongol")}
+ return {ok=success,message=message,state=current,hasSave=saved~=nil,income=current and M.income(current,current.playerFaction)}
 end
 local function showMatch()
+ generation+=1
+ current.matchId=generation
  renderer:reset(current)
  renderer:update(current)
 end
@@ -26,11 +31,13 @@ local function process(player,r)
  local action=r.action
  if action=="start" then
   local n=r.size
-  if type(n)~="number" or not C.Sizes[n] or r.faction~="mongol" then return response(false,"Choose a supported map and the Mongol Khanate.") end
+  if type(n)~="number" or not C.Sizes[n] or type(r.faction)~="string" or not C.SkirmishFactions[r.faction] or (not skirmish and r.faction~="mongol") then
+   return response(false,"Choose an available civilization and supported map.")
+  end
   local seed=r.seed
   if type(seed)~="number" or seed~=seed or seed%1~=0 or seed<1 or seed>2000000000 then seed=Random.new():NextInteger(1,2000000000) end
   host=player
-  current=M.new(n,seed)
+  current=M.new(n,seed,r.faction)
   showMatch()
   return response(true,"March east and capture Novgorod. Use a labeled ford or bridge.")
  elseif action=="continue" then
@@ -41,33 +48,41 @@ local function process(player,r)
   return response(true,"Checkpoint restored.")
  end
  if not current or host~=player then return response(false,"Start a campaign first.") end
+ if r.matchId~=current.matchId or r.turn~=current.turn then
+  return response(false,"That order belongs to an earlier campaign or turn.")
+ end
+ local commander=current.playerFaction
  if action=="save" then
-  if current.active~="mongol" or current.result then return response(false,"Save during an active Mongol turn.") end
+  if current.active~=commander or current.result then return response(false,"Save during your active turn.") end
   saved=M.snapshot(current);saved.events={}
   return response(true,"Checkpoint saved for this server session.")
  end
- if current.active~="mongol" or current.result then return response(false,"The campaign is no longer accepting orders.") end
+ if current.active~=commander or current.result then return response(false,"The campaign is no longer accepting orders.") end
  current.events={}
  local success,message
- if action=="move" and type(r.unit)=="string" and type(r.tile)=="string" then success,message=M.move(current,"mongol",r.unit,r.tile)
- elseif action=="attack" and type(r.unit)=="string" and type(r.target)=="string" then success,message=M.attack(current,"mongol",r.unit,r.target)
- elseif action=="recruit" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.recruit(current,"mongol",r.city,r.kind)
- elseif action=="build" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.build(current,"mongol",r.city,r.kind)
+ if action=="move" and type(r.unit)=="string" and type(r.tile)=="string" then success,message=M.move(current,commander,r.unit,r.tile)
+ elseif action=="attack" and type(r.unit)=="string" and type(r.target)=="string" then success,message=M.attack(current,commander,r.unit,r.target)
+ elseif action=="recruit" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.recruit(current,commander,r.city,r.kind)
+ elseif action=="build" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.build(current,commander,r.city,r.kind)
  elseif action=="end" then
   M.begin(current,"rus")
+  task.wait(.65)
   local actions=AI.run(current)
   if not current.result then
    current.turn+=1
-   local inc=M.begin(current,"mongol")
+   local inc=M.begin(current,commander)
    message=string.format("Rus took %d actions. Income +%d gold, +%d food, +%d wood.",actions,inc.gold,inc.food,inc.wood)
-  else message="The Rus army seized Sarai." end
+  else message="The Rus army seized "..current.cities.sarai.name.."." end
   success=true
  else success=false;message="Unknown or malformed order." end
  if success then renderer:update(current) end
  return response(success,message)
 end
 remote.OnServerInvoke=function(player,r)
- local ok,value=pcall(process,player,r)
+ if busy then return response(false,"An order or enemy turn is being resolved.") end
+ busy=true
+ local ok,value=xpcall(process,debug.traceback,player,r)
+ busy=false
  if ok then return value end
  warn("[HORDE] Command failed: "..tostring(value))
  return response(false,"The order stopped due to a server error.")
