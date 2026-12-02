@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"node sync-package.cjs"},"dependencies":{"lz4js":"0.2.0"}}

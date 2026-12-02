@@ -49,7 +49,8 @@ function B.generate(n,seed)
   local x=rng:NextNumber()
   local river=mid+math.floor(math.sin(r*.57)*1.55)
   if q==river then
-   if r==mid or r==2 or r==n-3 then return "Ford" end
+   if r==mid then return "Bridge" end
+   if r==2 or r==n-3 then return "Ford" end
    return "Water"
   end
   if r==mid or r==2 or r==n-3 then
