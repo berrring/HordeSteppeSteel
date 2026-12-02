@@ -1,16 +1,28 @@
 # Horde: Steppe & Steel
 
-Horde: Steppe & Steel is Team Arsenal's stylized historical strategy game set across medieval Eurasia. The active prototype runs in Roblox Studio.
+Team Arsenal's turn-based strategy game runs in **Roblox Studio**. The archived Godot rules and retired Python prototype provide historical context.
 
-## Play the Roblox campaign
+## Play
 
-See [Roblox setup and controls](Roblox/README.md) for the native Studio package. In Play mode, choose **New campaign** and select a 12, 14, or 16 tile map. Lead the Mongol Khanate from Sarai, cross at a ford, and capture Novgorod before the Rus take Sarai.
+Download the repository from **Code → Download ZIP**, extract it, and open one of these files using **File → Open from File** in Roblox Studio. Press **Play → New Campaign → Start Campaign**. The standalone places include the scripts and art needed to play.
 
-The Mongol Khanate is playable and the Rus' Principalities are the AI opponent. Cumans / Kipchaks, Byzantine Empire, Seljuk Sultanate, and Khwarazmshah Dynasty remain planned civilizations.
+| Build | What to play |
+| --- | --- |
+| [Checkpoint 1](Roblox/Checkpoint1.rbxl) | Mongols versus Rus on the original 12-province road map. Start here for the short turn-loop demo. |
+| [Checkpoint 2](Roblox/Checkpoint2.rbxl) | Mongols versus Rus on the 12×12 strategy board, with retreat, recruitment, construction and a stronger AI. |
+| [Frontier Skirmish](Roblox/FrontierSkirmish.rbxl) | Choose Mongols, Cumans, Byzantines, Seljuks or Khwarazm against Rus. Optional prototype outside the graded checkpoint scope. |
 
-The official palette is Steppe Green (#6B8E23), Wood Brown (#5C4033), Bronze Gold (#DAA520), Snow White (#E8ECEF), and Deep Steel Blue (#2B3A4A). The original showcase and isolated mounted archer remain included as art references.
+Select an army or settlement. Teal indicates available movement and red indicates enemy targets. Use **WASD** or right drag to pan, wheel to zoom, **Q/E** to rotate and **F** to focus. End Turn hands control to Rus. Session checkpoints last until Studio Play stops.
 
-## Previous implementations
+The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Blue as its base. Original showcase models and the mounted archer reference are preserved. Portable native geometry replaces opaque archived mesh geometry on the active maps. Smaller viewports can hide crowded labels until the camera is moved. Physical-device, peer and balance testing remain open.
 
-- [Godot rules archive](legacy/godot-reference/README.md) preserves strategic and tactical logic for reference.
-- The Python prototype remains in the repository for reference.
+## Team Arsenal
+
+| Student | Blueprint ownership, pending team confirmation |
+| --- | --- |
+| Aziret | Campaign controller and turn loop |
+| Ayaz | Economy and HUD |
+| Iskender | Combat and enemy AI |
+| Alen | Map, camera and visuals |
+
+[Checkpoint guide cross-check](Roblox/CHECKPOINT_REVIEW.md) · [Open, controls and tests](Roblox/README.md) · [Architecture decisions](DECISION_LOG.md) · [Team contribution evidence](Roblox/checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) · [Defense guide](Roblox/checkpoint1/CHECKPOINT_1_TEAM_DEFENSE_GUIDE.md).

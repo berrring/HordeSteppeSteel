@@ -35,29 +35,31 @@
 ## ADR-003: Grounded Combat Calculator Extraction
 - **Developer:** Iskender (Combat Math & AI)
 - **Date:** 2026-12-02
-- **Status:** IMPLEMENTED; headless rules verified, Studio verification pending.
+- **Status:** IMPLEMENTED; focused combat, smoke and campaign scenario tests passed in Studio.
 - **Decision:** Roblox shared Combat calculates a pure structured result; Match validates and commits it. AI damage estimates call the same calculator. UI renders the committed result.
 - **Context & Problem:** Damage was embedded in Match and results omitted unit types and retreat. The Roblox implementation supersedes the earlier engine proposal.
 - **Alternatives Considered:** Separate AI/UI formulas (risk of divergence); calculator owning mutable campaign state (harder to preview and test).
 - **Why Selected:** One deterministic calculation supports preview, AI scoring and server authority. Existing damage formula and spear bonus are preserved; reported damage is capped at remaining HP.
 - **Retreat:** Surviving defenders at <=30% maximum HP choose the lexicographically first free adjacent friendly traversable tile farther from the attacker. No such tile means blocked retreat. Retreat spends remaining budgets; it does not capture territory. Horse archers keep their range advantage; infantry keeps its configured attack/defense values.
 - **Files Modified:** Roblox shared Combat/Economy; server Match/AI; client Campaign; Config/Board/Renderer; native package and tests.
-- **Verification Method:** Lune rules adapter: 19 smoke and 17 focused check groups, plus ordinary-action win/loss reference simulations. Adapter RNG differs from Roblox Random. See Roblox/MANUAL_CHECKLIST.md for pending engine checks.
-- **Live Defense Demonstration:** Show horse-archer range, spear mounted counter, a surviving retreat and blocked escape, then inspect both unit types and damage in the combat report. Not yet recorded.
+- **Verification Method:** Lune rules adapter: 19 smoke and 17 focused check groups, plus ordinary-action win/loss reference simulations. Studio reproduced the decisive win and loss and verified the live economy and turn guards. See Roblox/MANUAL_CHECKLIST.md.
+- **Live Defense Demonstration:** Show horse-archer range, spear mounted counter, a surviving retreat and blocked escape, then inspect both unit types and damage in the combat report. Live victory and defeat recordings are linked in Roblox/MANUAL_CHECKLIST.md.
 
 ---
 
-## ADR-004: Dual-Mode Camera Projection & Topography
-- **Developer:** Alen (Map, Camera & Visuals)
-- **Date:** [Fill upon implementation]
-- **Status:** PROPOSED
-- **Decision:** 
-- **Context & Problem:** 
-- **Alternatives Considered:** 
-- **Why Selected:** 
-- **Files Modified:** 
-- **Verification Method:** 
-- **Live Defense Demonstration:** 
+## ADR-004: Strategy camera and map topography
+
+- **Status:** Roblox implementation adopted by the December 3 review. The earlier dual-mode Godot camera remains a historical design.
+- **Decision:** Use a raised perspective camera with pan, zoom, rotation and focus. Show terrain with native stepped plates and use labels, timber bridges, ford markers and ownership edges to support reading by shape as well as color.
+- **Evidence:** The Studio check exercised selection and both campaign loops. The portable map and model checks are documented in Roblox/CHECKPOINT_REVIEW.md.
+
+## ADR-005: Move to Roblox
+
+- **Decision date and owners:** Roblox Studio is recorded as the active engine by the November 26 checkpoint. The formal migration decision date and individual approval still need Team Arsenal confirmation.
+- **Rationale:** Studio supports a self-contained place with explicit client/server responsibilities and a repeatable in-editor demo.
+- **Ported:** Authored province identities and roads, Mongol and Rus identities, the five-color palette, turn-based orders, resources and combat ideas. Checkpoint 2 adds centralized combat, retreat and the paid Rus AI.
+- **Deferred:** Godot's separate tactical scene and replay, procedural audio, its dual-mode camera and persistent saves. The Godot code remains a reference.
+- **Delivery:** Separate checkpoint places keep the authored campaign and the expanded board reproducible. The five-choice Frontier Skirmish is an optional sandbox outside the graded scope. See Roblox/CHECKPOINT_REVIEW.md.
 
 ## 2026-11-05 — Campaign command and turn contract
 
