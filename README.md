@@ -4,6 +4,8 @@ Team Arsenal's turn-based strategy game runs in **Roblox Studio**. The archived 
 
 ## Play
 
+**Engine:** Roblox Studio with Luau. The December 3 local Studio run used version 0.749.0.7491426. Install Studio and sign in before starting the five-minute quick start below.
+
 Download the repository from **Code → Download ZIP**, extract it, and open one of these files using **File → Open from File** in Roblox Studio. Press **Play → New Campaign → Start Campaign**. The standalone places include the scripts and art needed to play.
 
 | Build | What to play |
@@ -26,3 +28,14 @@ The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Bl
 | Alen | Map, camera and visuals |
 
 [Checkpoint guide cross-check](Roblox/CHECKPOINT_REVIEW.md) · [Open, controls and tests](Roblox/README.md) · [Architecture decisions](DECISION_LOG.md) · [Team contribution evidence](Roblox/checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) · [Defense guide](Roblox/checkpoint1/CHECKPOINT_1_TEAM_DEFENSE_GUIDE.md).
+
+## Repository map
+
+- `Roblox/src` — shared rules, authoritative server and client UI/camera.
+- `Roblox/tests` — Luau campaign and rules checks.
+- `Roblox/checkpoint1` — CP1 source, evidence and defense notes.
+- `legacy` — Godot reference. The standalone Roblox places are the current entry points.
+
+See the [process document](Roblox/PROCESS.md) for the architecture, owners, known issues and CP2 hand-in.
+
+[Checkpoint 2 hand-in package](Roblox/CP2_HAND_IN.md).
