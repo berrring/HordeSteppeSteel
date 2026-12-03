@@ -1,0 +1,101 @@
+# Team Arsenal — Process document v1
+
+December 3, 2026 · Horde: Steppe & Steel
+
+## 1. Summary
+
+- A turn-based strategy game built in Roblox Studio with Luau.
+- In Checkpoint 2, the player commands the Mongols against Rus on a 12×12 board.
+- The player moves armies, fights, recruits units and builds to fund later turns.
+- The server resolves orders, paid AI actions and capital victory or defeat.
+- The graded build is [Checkpoint2.rbxl](Checkpoint2.rbxl).
+
+## 2. Team and roles
+
+- **Aziret — campaign controller and turn loop.** GameManager, Match orchestration and terminal outcomes.
+- **Ayaz — economy and HUD.** Costs, income, recruitment, buildings and feedback.
+- **Iskender — combat and enemy AI.** Combat calculation, retreat rules and Rus decisions.
+- **Alen — map, camera and visuals.** Board presentation, crossing markers, models and camera.
+
+These are blueprint assignments. Each member still needs to confirm current ownership and review the systems they will defend. See the [CP1 contribution evidence](checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for recorded contributions.
+
+## 3. Pipeline
+
+1. Edit Luau under [src](src). The tree mirrors the services in Studio.
+2. Keep unit, color and terrain definitions in shared modules. Author or preserve model templates in the place's `ServerStorage.HordeAssets`. The renderer builds the board and selects the templates or native equivalents for play.
+3. Sync changes to a working copy of the standalone place in the corresponding services. Use the [Roblox README](README.md) for the optional model package build. The package and the standalone place files are separate deliverables.
+4. Start Play in Studio. Run the manual campaign route and, when rules change, the focused server checks described in the [manual checklist](MANUAL_CHECKLIST.md).
+5. Save and version the standalone place. Record the exact build, seed and outcome with its evidence. Have a teammate repeat the run from a clean download before hand-in.
+
+See the [architecture sketch](#architecture-sketch) below.
+
+## 4. Key decisions
+
+- **2026-11-26, Roblox Studio as the active engine.** This is the first checkpoint date on record for the active engine. Standalone places give reviewers a direct entry point and a client/server split. The earlier Godot implementation stayed archived.
+- **2026-12-02, shared combat calculation.** The AI scores attacks with the same rules the server uses. Separate formulas were rejected because their estimates could diverge from results.
+- **2026-12-02, server commits combat and retreat.** The calculator returns a result and Match applies it to state. A calculator that directly owns mutable state was rejected to keep previews and tests independent of mutation.
+- **2026-12-03, native geometry for active maps.** Native parts were visible in Studio where opaque legacy mesh geometry failed to render. Reusing the opaque visual geometry for play was rejected. The original models remain in the showcase.
+- **2026-12-03, separate checkpoint places.** Preserve the authored CP1 road map and open CP2 directly on the expanded board. A single build that mixes the two grading scopes was rejected.
+
+Dates reflect documented checkpoint or implementation evidence. See [Decision Log](../DECISION_LOG.md).
+
+## 5. Problems and fixes
+
+- **Opaque Horse Archer rendered invisible.** The source hierarchy existed in Studio but its opaque mesh was unavailable for editing. Native geometry restored a visible miniature. [Asset evidence](checkpoint1/docs/Checkpoint1-Assets.md)
+- **A repeated build could be requested from the UI.** Match now enforces the once-only rule, and the HUD reports “Already built.” The recorded repeat charged nothing. [CP2 checks](CHECKPOINT_REVIEW.md)
+- **Overlapping or stale turn requests.** The server validates phase and turn tickets. The checks record rejected duplicates and stale requests. [Manual checklist](MANUAL_CHECKLIST.md)
+
+## 6. What was cut
+
+- Separate tactical battle scene and replay, procedural audio and dual-mode camera remain in the Godot reference. The CP2 build uses map combat and the strategy camera.
+- Persistent saves are deferred. Checkpoints exist only during the running Studio session.
+- Additional playable factions are outside the graded CP2 scope. Frontier Skirmish contains the optional prototype.
+- The archived showcase meshes remain available as reference. Portable native equivalents are used on active maps.
+
+## 7. AI use log
+
+See [AI Transparency](../AI_TRANSPARENCY.md). For this hand-in, Codex consolidated existing source and checkpoint evidence into the documentation and demo checklist. Student review and edits for this pass are pending.
+
+## 8. Assets and credits
+
+- **Portable units, settlements and terrain.** Roblox native geometry from [CampaignArt](src/ServerScriptService/HordeServer/CampaignArt.luau) and [Renderer](src/ServerScriptService/HordeServer/Renderer.luau). Project attribution is Team Arsenal. Individual art attribution and separate redistribution terms are unconfirmed.
+- **Refined showcase and original mounted archer reference.** Preserved in [HordeSteppeSteel.rbxm](HordeSteppeSteel.rbxm). See the [asset inventory](checkpoint1/docs/Checkpoint1-Assets.md) for model names and origins. Original authors, external source URLs and licences are unconfirmed.
+- **Engine and native primitives.** Roblox Studio by Roblox. See the [Roblox Studio documentation](https://create.roblox.com/docs/studio/setup). This credit does not grant rights to any third-party asset.
+
+## 9. How to run
+
+Follow [the main README](../README.md#play) with Studio installed and signed in. Open Checkpoint2.rbxl, press Play, select New Campaign and then Start Campaign. Select an army, move to a highlighted tile and press End Turn.
+
+## Architecture sketch
+
+```text
+Player → Campaign UI and CameraController
+              │ order via Command remote
+              ▼
+           GameManager → Match (authoritative state and order validation)
+                            ├─ Board / Config (path costs, terrain, roster)
+                            ├─ Economy (costs and income)
+                            ├─ Combat (damage and outcome calculation)
+                            └─ AI (Rus orders; uses shared combat rules)
+              │
+              ├─ committed snapshot / feedback → Campaign UI
+              └─ Renderer / CampaignArt → Workspace board and units
+```
+
+## Known issues
+
+1. Small landscape viewports can crowd map labels. Pan or zoom to read a covered label.
+2. Physical touch testing remains open. Studio landscape simulation is not a device test.
+3. Checkpoints reset when the Play server closes.
+4. Legacy showcase mesh references may warn or render invisibly. Active maps use native equivalents.
+5. Independent classmate balance and second-account checks remain open.
+6. The additional factions in Frontier Skirmish have not had a separate human balance pass.
+
+## One-minute CP2 demo and hand-in
+
+- **0–15 s:** Open the CP2 campaign and select a Mongol army.
+- **15–30 s:** Show reachable tiles and an attack, or show a recorded legal retreat if the opening cannot reach combat in time.
+- **30–45 s:** Open a city and show paid recruitment or construction. Use a prepared campaign state for a repeatable one-minute demo.
+- **45–60 s:** End Turn and show Rus responding and control returning to the player.
+- Submit the [repository](https://github.com/berrring/HordeSteppeSteel), [CP2 build](Checkpoint2.rbxl), [manual recordings](MANUAL_CHECKLIST.md) and the cut list above.
+- Pending human checks: open on another computer, confirm instructor access, verify roles and licence gaps with the team, and collect swap-review notes before the CP3 hand-in.
