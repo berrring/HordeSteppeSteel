@@ -30,7 +30,7 @@ local function compileTree(path)
  end
 end
 compileTree("src")
-for _,path in ipairs({"tests/MatchSmoke.luau","tests/Checkpoint2.luau","tests/CampaignScenarios.luau"}) do
+for _,path in ipairs({"tests/MatchSmoke.luau","tests/Checkpoint2.luau","tests/CampaignScenarios.luau","tests/SkirmishFactions.luau"}) do
  local result=loadModule(path)
  print(path,result)
 end
