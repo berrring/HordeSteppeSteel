@@ -32,6 +32,40 @@ The installer checks for naming conflicts before moving any instances. Save the 
 
 ## Verification and limits
 
+### Checkpoint 2
+
+Combat is calculated in shared `Combat.luau`; the server commits its structured
+result once. At 30% HP or below, a surviving defender retreats to a free adjacent
+friendly traversable tile farther from the attacker, if one exists. Retreat
+spends its remaining movement and attack. Horse archers retain range two;
+spearmen retain their +4 attack bonus against mounted units.
+
+Shared `Economy.luau` supplies UI reasons and server validation. Transactions
+contain no yields between checking, paying and marking a city used. Rus reinforces
+threatened owned settlements and pays the normal costs. The central crossing is
+a bridge (cost one); the other crossings are labeled fords (cost two).
+
+For headless rules verification, install Lune 0.11.2 and run from `Roblox/`:
+
+```sh
+lune run tests/RunHeadless.luau
+```
+
+The adapter uses a deterministic substitute for Roblox Random; it does not
+exercise rendering, remotes or live UI. Run all three rules suites in Studio too.
+Rebuild the native package with Node.js 24 or later:
+
+```sh
+cd tools
+npm ci
+npm run build
+```
+
+The builder preserves unrelated native asset chunks and verifies embedded script
+sources. Studio import and visual verification remain required. Follow
+[`MANUAL_CHECKLIST.md`](MANUAL_CHECKLIST.md) for status and recording scenarios.
+No Checkpoint 2 live recordings have been produced.
+
 Run the code in `tests/MatchSmoke.luau` in the Studio **Server** Command Bar during Play to exercise the authoritative rules. The smoke checks cover all three sizes across nine seeds, starts, movement and rejection, combat and destruction, economy, recruitment, construction, capture, both capital outcomes, snapshot isolation, and repeated AI turns.
 
 In the live Studio client, the new-game flow, a 196-tile board, selection and movement, recruitment, farm construction, End Turn, AI capture of Sarai, the defeat screen, and checkpoint restoration were exercised. Capital victory was checked at the rules level. A full live victory run, long-session profiling, and other device sizes have not been verified.

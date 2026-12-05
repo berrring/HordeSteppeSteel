@@ -1,5 +1,7 @@
 local C=require(game.ReplicatedStorage.HordeShared.Config)
 local B=require(game.ReplicatedStorage.HordeShared.Board)
+local Combat=require(game.ReplicatedStorage.HordeShared.Combat)
+local Economy=require(game.ReplicatedStorage.HordeShared.Economy)
 local M={}
 local function copy(x)
  if type(x)~="table" then return x end
@@ -8,10 +10,7 @@ local function copy(x)
  return out
 end
 function M.snapshot(s) return copy(s) end
-function M.cityDefense(city)
- if not city then return 0 end
- return (city.capital and 2 or 1)+(city.owner=="rus" and 1 or 0)+(city.buildings.fortress and C.Buildings.fortress.defense or 0)
-end
+M.cityDefense=Combat.cityDefense
 function M.income(s,f)
  local out={gold=0,food=0,wood=0}
  local raw={gold=0,food=0,wood=0}
@@ -118,14 +117,7 @@ function M.move(s,f,id,dest)
  claim(s,t,f)
  return true,"Moved "..C.Units[u.kind].name.."."
 end
-function M.damage(s,u,target)
- local def=C.Units[u.kind]
- local td=C.Units[target.kind]
- local t=s.tiles[target.tile]
- local mitigation=td.defense+C.Terrain[t.terrain].def+M.cityDefense(t.city and s.cities[t.city])
- local power=def.attack+(u.kind=="spear" and td.mounted and 4 or 0)
- return math.max(2,power-math.floor(mitigation*.57))
-end
+function M.damage(s,u,target) return Combat.calculate(s,u,target).damage end
 function M.attack(s,f,id,targetId)
  local u,msg=access(s,f,id)
  if not u then return false,msg end
@@ -133,46 +125,35 @@ function M.attack(s,f,id,targetId)
  if not t or t.faction==f then return false,"Choose an enemy unit." end
  if u.attacked then return false,"This unit has already attacked." end
  if B.distance(s.tiles[u.tile],s.tiles[t.tile])>C.Units[u.kind].range then return false,"Enemy is beyond attack range." end
- local damage=M.damage(s,u,t)
+ local result=Combat.calculate(s,u,t)
+ local damage=result.damage
  u.attacked=true
  u.mp=math.max(0,u.mp-1)
- t.hp=math.max(0,t.hp-damage)
- local detail=t.hp==0 and " defeated." or " took "..damage.." damage."
- table.insert(s.events,{kind="attack",unit=id,target=targetId,from=u.tile,tile=t.tile,damage=damage,defeated=t.hp==0,text=C.Units[t.kind].name..detail})
+ t.hp=result.hpAfter
+ local detail=Combat.describe(result)
+ table.insert(s.events,{kind="attack",unit=id,target=targetId,from=u.tile,tile=t.tile,damage=damage,defeated=t.hp==0,result=result,text=detail})
  if t.hp==0 then
   s.tiles[t.tile].unit=nil
   s.units[targetId]=nil
   s.stats.kills[f]+=1
  end
- return true,C.Units[t.kind].name..detail
+ if result.retreated then
+  s.tiles[t.tile].unit=nil
+  t.tile=result.retreatTo;s.tiles[t.tile].unit=targetId;t.mp=0;t.attacked=true
+  table.insert(s.events,{kind="move",unit=targetId,from=result.retreatFrom,route={result.retreatTo}})
+ end
+ return true,detail
 end
-function M.afford(s,f,cost)
- for k,v in pairs(cost) do if s.resources[f][k]<v then return false end end
- return true
-end
+M.afford=Economy.afford
 local function pay(s,f,cost)
  for k,v in pairs(cost) do s.resources[f][k]-=v end
 end
-function M.recruitTile(s,city)
- local t=s.tiles[city.tile]
- if not t.unit then return t end
- for _,v in ipairs(B.neighbors(s,t)) do
-  if not v.unit and v.owner==city.owner and C.Terrain[v.terrain].move<99 then return v end
- end
- return nil
-end
+M.recruitTile=Economy.recruitTile
 function M.recruit(s,f,cityId,kind)
- if not action(s,f) then return false,"Wait for your turn." end
+ local ok,reason=Economy.eligible(s,f,cityId,kind,"recruit")
+ if not ok then return false,reason end
  local city,def=s.cities[cityId],C.Units[kind]
- if not city or city.owner~=f or not def then return false,"Select a friendly city and unit." end
- if f=="rus" and def.mounted then return false,"Rus recruits infantry and spearmen in this slice." end
- if city.recruited==s.turn then return false,"This city has already recruited this turn." end
- local count=0
- for _,u in pairs(s.units) do if u.faction==f then count+=1 end end
- if count>=C.MaxUnits then return false,"Army limit reached." end
- local t=M.recruitTile(s,city)
- if not t then return false,"Clear the city or an adjacent friendly tile." end
- if not M.afford(s,f,def.cost) then return false,"Not enough resources." end
+ local t=Economy.recruitTile(s,city)
  pay(s,f,def.cost)
  local u=spawn(s,f,kind,t,false)
  city.recruited=s.turn
@@ -181,12 +162,9 @@ function M.recruit(s,f,cityId,kind)
  return true,"Recruited "..def.name..". Ready next turn."
 end
 function M.build(s,f,cityId,kind)
- if not action(s,f) then return false,"Wait for your turn." end
+ local ok,reason=Economy.eligible(s,f,cityId,kind,"build")
+ if not ok then return false,reason end
  local city,def=s.cities[cityId],C.Buildings[kind]
- if not city or city.owner~=f or not def then return false,"Select a friendly city and structure." end
- if city.buildings[kind] then return false,"This structure is already built." end
- if city.built==s.turn then return false,"This city has already built this turn." end
- if not M.afford(s,f,def.cost) then return false,"Not enough resources." end
  pay(s,f,def.cost);city.buildings[kind]=true;city.built=s.turn
  return true,def.name.." constructed at "..city.name.."."
 end

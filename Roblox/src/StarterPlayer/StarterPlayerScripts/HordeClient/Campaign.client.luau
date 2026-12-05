@@ -5,6 +5,7 @@ local Tween=game:GetService("TweenService")
 local Shared=game.ReplicatedStorage:WaitForChild("HordeShared")
 local C=require(Shared.Config)
 local B=require(Shared.Board)
+local Economy=require(Shared.Economy)
 local S=require(script.Parent.UISkin)
 local Camera=require(script.Parent.CameraController)
 local remote=Shared.Remotes:WaitForChild("Command")
@@ -30,10 +31,6 @@ end
 local function keep(p) table.insert(activeLayers,p);return p end
 local function header(p,n,text,sz,pos)
  return S.label(p,n,text,sz,pos,{font=Enum.Font.GothamBold,size=18,color=S.Gold})
-end
-local function afford(cost)
- for key,val in pairs(cost) do if state.resources.mongol[key]<val then return false end end
- return true
 end
 local banner
 local function note(t)
@@ -100,7 +97,7 @@ local function flash(events)
     local gui=Instance.new("BillboardGui");gui.Name="HordeCombatFloat";gui.AlwaysOnTop=true
     gui.Size=UDim2.fromOffset(120,28);gui.StudsOffsetWorldSpace=Vector3.new(0,3.7,0);gui.Adornee=t;gui.Parent=player.PlayerGui
     local l=Instance.new("TextLabel");l.Size=UDim2.fromScale(1,1);l.BackgroundTransparency=1
-    l.Text=e.kind=="capture" and "CAPTURED" or "-"..e.damage..(e.defeated and "  ROUTED" or "")
+    l.Text=e.kind=="capture" and "CAPTURED" or "-"..e.damage..(e.defeated and "  DEFEATED" or e.result and e.result.retreated and "  RETREAT" or "")
     l.Font=Enum.Font.GothamBold;l.TextScaled=true;l.TextStrokeTransparency=.25;l.TextColor3=e.kind=="capture" and S.Gold or Color3.fromHex("FF936F");l.Parent=gui
     Tween:Create(gui,TweenInfo.new(1.15),{StudsOffsetWorldSpace=gui.StudsOffsetWorldSpace+Vector3.new(0,2.1,0)}):Play()
     task.delay(1.25,function() gui:Destroy() end)
@@ -211,20 +208,21 @@ local function cityPanel(scroller,c,t)
  local detail=string.format("City yield: %d gold / %d food / %d wood\nDefense +%d  ·  Garrison: %s",gold,food,wood,def,garrison)
  S.label(scroller,"CityStats",detail,UDim2.new(1,-7,0,54),nil,{size=13,color=S.Text,wrap=true})
  if c.owner=="mongol" then
-  local count=0;for _,u in pairs(state.units) do if u.faction=="mongol" then count+=1 end end
-  local free=not t.unit
-  for _,a in ipairs(B.neighbors(state,t)) do if not a.unit and a.owner=="mongol" and C.Terrain[a.terrain].move<99 then free=true end end
   header(scroller,"RecruitTitle",c.recruited==state.turn and "RECRUITED THIS TURN" or "RECRUIT",UDim2.new(1,-7,0,25)).TextSize=13
   for _,k in ipairs(C.UnitOrder) do
    local d=C.Units[k]
+   local enabled,reason=Economy.eligible(state,"mongol",c.id,k,"recruit")
    S.button(scroller,"Recruit_"..k,d.name.."  ·  "..S.cost(d.cost),UDim2.new(1,-5,0,34),nil,function() request("recruit",{city=c.id,kind=k}) end,
-   afford(d.cost) and c.recruited~=state.turn and free and count<C.MaxUnits and state.active=="mongol")
+   enabled)
+   if not enabled then S.label(scroller,"RecruitReason_"..k,reason,UDim2.new(1,-7,0,32),nil,{size=12,color=S.Muted,wrap=true}) end
   end
   header(scroller,"BuildTitle","CONSTRUCT",UDim2.new(1,-7,0,25)).TextSize=13
   for _,k in ipairs(C.BuildingOrder) do
    local d=C.Buildings[k]
+   local enabled,reason=Economy.eligible(state,"mongol",c.id,k,"build")
    S.button(scroller,"Build_"..k,d.name.."  ·  "..(c.buildings[k] and "Completed" or S.cost(d.cost)),UDim2.new(1,-5,0,34),nil,function() request("build",{city=c.id,kind=k}) end,
-   afford(d.cost) and not c.buildings[k] and c.built~=state.turn and state.active=="mongol")
+   enabled)
+   if not enabled then S.label(scroller,"BuildReason_"..k,reason,UDim2.new(1,-7,0,32),nil,{size=12,color=S.Muted,wrap=true}) end
   end
  else
   S.label(scroller,"Conquest","Clear the garrison and move onto the tile to capture it.",UDim2.new(1,-7,0,55),nil,{size=13,color=S.Muted,wrap=true})
@@ -259,7 +257,10 @@ redraw=function()
   S.label(context,"TileInfo",detail,UDim2.new(1,-7,0,72),nil,{size=14,wrap=true})
  else
   header(context,"Orders","FIELD ORDERS",UDim2.new(1,-7,0,28))
-  S.label(context,"StartHint","Click an army or settlement. Take Novgorod to win. Watch the river for fords.",UDim2.new(1,-7,0,89),nil,{size=14,wrap=true})
+  S.label(context,"StartHint","Click an army or settlement. Take Novgorod to win. Use labeled fords or the bridge.",UDim2.new(1,-7,0,89),nil,{size=14,wrap=true})
+ end
+ for _,event in ipairs(state.events or {}) do
+  if event.kind=="attack" then S.label(context,"CombatReport",event.text,UDim2.new(1,-7,0,85),nil,{size=13,color=S.Gold,wrap=true}) end
  end
  legal,paths={},{}
  if u and u.faction=="mongol" and not cityId then legal,paths=B.moveRange(state,u) end
@@ -277,7 +278,7 @@ openGame=function()
  commandStrip=S.frame(side,"CommandStrip",UDim2.new(1,-12,0,83),UDim2.new(0,6,1,-88),S.Ink)
  feed=keep(S.frame(gui,"CampaignFeed",UDim2.new(.68,-18,0,54),UDim2.new(0,12,1,-61),S.Ink));S.round(feed,8)
  banner=S.label(feed,"Message",message,UDim2.new(1,-20,0,29),UDim2.fromOffset(10,2),{size=13,color=S.Gold,wrap=true})
- S.label(feed,"Controls","WASD / right-drag pan   ·   Wheel zoom   ·   Q / E rotate   ·   F focus",UDim2.new(1,-20,0,19),UDim2.fromOffset(10,32),{size=11,color=S.Muted,wrap=true})
+ S.label(feed,"Controls","Gold border: Mongol · Snow border: Rus · FORD / BRIDGE: river crossings",UDim2.new(1,-20,0,19),UDim2.fromOffset(10,32),{size=11,color=S.Muted,wrap=true})
  redraw()
  task.delay(.35,function() if mode=="game" then renderHighlights() end end)
 end
