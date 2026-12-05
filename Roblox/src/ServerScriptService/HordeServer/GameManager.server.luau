@@ -32,7 +32,7 @@ local function process(player,r)
   host=player
   current=M.new(n,seed)
   showMatch()
-  return response(true,"March east and capture Novgorod. Cross the river at a ford.")
+  return response(true,"March east and capture Novgorod. Use a labeled ford or bridge.")
  elseif action=="continue" then
   if not saved then return response(false,"No checkpoint in this server session.") end
   host=player

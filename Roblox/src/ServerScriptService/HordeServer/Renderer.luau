@@ -104,6 +104,17 @@ function R:reset(s)
   tile:SetAttribute("Traversable",a.move<99);tile:SetAttribute("MoveCost",a.move)
   tile:SetAttribute("Resource",a.resource)
   tile.Parent=self.tileRoot;self.tiles[id]=tile
+  if t.terrain=="Ford" or t.terrain=="Bridge" then
+   label(tile,t.terrain=="Ford" and "FORD · cost 2" or "BRIDGE · cost 1",C.Palette.snow)
+   if t.terrain=="Bridge" then
+    for _,side in ipairs({-1,1}) do
+     part(props,"Bridge rail",Vector3.new(7,.28,.18),CFrame.new(p+Vector3.new(0,.6,side*1.4)),C.Palette.gold,Enum.Material.Wood)
+    end
+    for plank=-3,3 do
+     part(props,"Bridge plank",Vector3.new(.8,.12,3),CFrame.new(p+Vector3.new(plank,.24,0)),C.Palette.wood,Enum.Material.Wood)
+    end
+   end
+  end
   local idx=(t.q*113+t.r*73+s.seed)%7
   local name,scale
   if not t.city then
