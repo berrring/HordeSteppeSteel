@@ -4,8 +4,8 @@ S.Text=C.Palette.snow
 S.Gold=C.Palette.gold
 S.Muted=Color3.fromHex("A6B5C0")
 S.Ink=C.Palette.ink
-S.Panel=Color3.fromHex("223344")
-S.Tile=Color3.fromHex("2D4253")
+S.Panel=Color3.fromHex("283E54")
+S.Tile=Color3.fromHex("35516C")
 function S.round(p,n)
  local r=Instance.new("UICorner");r.CornerRadius=UDim.new(0,n or 8);r.Parent=p
 end
@@ -29,10 +29,11 @@ end
 function S.button(p,n,text,size,pos,callback,enabled,accent)
  local active=enabled~=false
  local t=Instance.new("TextButton");t.Name=n;t.Text=text;t.Size=size;t.Position=pos or UDim2.new()
- t.Font=Enum.Font.GothamMedium;t.TextSize=14;t.TextColor3=active and (accent and S.Ink or S.Text) or Color3.fromHex("7F909D")
+ t.Font=Enum.Font.GothamBold;t.TextSize=14;t.TextColor3=active and (accent and S.Ink or S.Text) or Color3.fromHex("7F909D")
  t.TextWrapped=true;t.AutoButtonColor=active;t.Active=active
  t.BackgroundColor3=active and (accent and S.Gold or S.Tile) or Color3.fromHex("283746")
- t.BorderSizePixel=0;t.Parent=p;S.round(t,6)
+ t.BorderSizePixel=0;t.Parent=p;S.round(t,8)
+ S.stroke(t,accent and Color3.fromHex("F6D674") or Color3.fromHex("65819B"),.38)
  if active then t.Activated:Connect(callback) end
  return t
 end

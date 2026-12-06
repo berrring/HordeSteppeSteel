@@ -38,7 +38,7 @@ function A.run(s)
   if city.owner=="rus" then
    for _,unitId in ipairs(s.unitOrder) do
     local enemy=s.units[unitId]
-    if enemy and enemy.faction=="mongol" then
+    if enemy and enemy.faction==s.playerFaction then
      local distance=B.distance(s.tiles[enemy.tile],s.tiles[city.tile])
      if distance<=3 and distance<threatDistance then
       threatDistance=distance;threat=s.tiles[enemy.tile];cap=s.tiles[city.tile]
