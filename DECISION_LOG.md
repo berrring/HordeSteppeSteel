@@ -79,3 +79,25 @@
   field remain supported. Loading also rebuilds the map and restores outcomes.
 - Battle presentation uses one calculated outcome; manual damage buttons are
   hidden, with skip-report and retreat available during replay.
+
+## Visual sandbox decision — local mesh batches
+
+Build The Eastern Frontier as a separate Studio review place. Author separate reusable assets in Blender and keep a GLB export for exchange. For the review build, embed triangles and palette colors in the place and assemble four material-colored batches during Play. The first per-template import exceeded the Studio client mesh budget. Batching keeps the local review build independent of cloud asset IDs. A future campaign integration should use independently selectable models and measure graphics costs on target devices. [Pipeline and asset credits](Roblox/visual-sandbox/README.md)
+
+### Revised Eastern Frontier import
+
+The second sandbox uses Studio's GLB importer. A single vertex-colored primitive per source object keeps buildings and units separate without splitting them by color. The earlier batched place remains a comparison artifact. The revised place is a local review build pending art approval and target-device measurements.
+
+### Checkpoint 3 campaign integration
+
+The project owner approved Eastern Frontier V2 for Checkpoint 3 on December 6, 2026. Use Studio-imported mesh templates for the full campaign, retaining separate unit and settlement pivots. Keep the 12×12 Mongol versus Rus matchup as the primary campaign and describe alternative civilization rosters and architecture in shared data. Add selection groups for finding and cycling units. Orders still apply to one active army through the existing server validation.
+
+Keep saves for the running Studio session and defer persistent storage. Hold the balance values steady until the four independent classmate sessions provide evidence for adjustments. [Checkpoint 3 playtest plan](Roblox/checkpoint3/PLAYTEST.md)
+
+### Checkpoint 3 rendering budget
+
+Keep the approved Blender silhouettes in the main scene and cull only small decorative meshes. Reuse same-seed terrain and selection overlays to reduce scene churn. The matched foreground benchmark reached Studio's approximately 60 FPS ceiling before and after. The background control reproduced the previous low pacing even when board visuals were hidden. [Measurements](Roblox/checkpoint3/PERFORMANCE.md)
+
+### Checkpoint 3 interface
+
+Keep turn controls in a fixed bottom dock and reveal recruitment and construction shelves when requested. Use the approved Blender models for portraits and pair resource symbols with text. Keep the original Play-session saves, server validation, and per-army orders. The camera offsets the composition for the dock height while keeping the same pan, zoom, orbit, and focus controls. [Interface verification](Roblox/checkpoint3/MANUAL_TESTING.md)

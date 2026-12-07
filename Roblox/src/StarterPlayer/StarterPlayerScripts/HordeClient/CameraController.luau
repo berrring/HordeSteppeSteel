@@ -79,7 +79,13 @@ function Camera.start()
   local alpha=1-math.exp(-dt*10)
   focus=focus:Lerp(target,alpha);smoothed+=(zoom-smoothed)*alpha;smoothYaw+=(yaw-smoothYaw)*alpha
   local eye=Vector3.new(math.sin(smoothYaw)*.68,.735,math.cos(smoothYaw)*.68)*smoothed
-  cam.CFrame=CFrame.lookAt(focus+eye,focus);cam.Focus=CFrame.new(focus)
+  -- Frame the selected area in the space beside the right-hand inspector.
+  local viewport=cam.ViewportSize
+  local inspectorWidth=math.clamp(viewport.X*.29,178,300)
+  local halfHeight=eye.Magnitude*math.tan(math.rad(cam.FieldOfView/2))
+  local screenOffset=halfHeight*inspectorWidth/math.max(1,viewport.Y)
+  local center=focus+right*screenOffset
+  cam.CFrame=CFrame.lookAt(center+eye,center);cam.Focus=CFrame.new(focus)
  end)
 end
 return Camera

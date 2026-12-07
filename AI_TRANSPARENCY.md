@@ -73,3 +73,28 @@ necessary for subjective balance and pacing.
 - **Generated Output:** Roblox standalone places, synchronized scripts, checklist, recordings, contribution/defense references and architecture updates.
 - **Student Review & Manual Modifications:** Independent team playtest, personal defense practice and attribution confirmation remain pending.
 - **Testing Procedure:** Studio client full turn and restart, server rules suites, full live win and loss recorded with results, plus all five skirmish starts and first turns.
+
+## Visual sandbox AI log
+
+Codex configured MCP for Blender, authored the original procedural Blender kit and 5×5 board, implemented the Roblox review place, and captured Studio evidence. The Blender script, source scene, GLB, and local Roblox place are documented in [The Eastern Frontier](Roblox/visual-sandbox/README.md). Team approval of the visual direction and integration into the campaign are pending.
+
+For the second art pass, Codex expanded the terrain and villages, prepared the vertex-color GLB, imported the scene through Studio, and checked selection, framing, and frame timings. The original unit geometry and existing campaign were preserved.
+
+## Checkpoint 3 entry
+
+- **Date and person:** December 6, 2026. Codex, for Team Arsenal.
+- **Tools:** Blender 5.2.2, Roblox Studio 0.749, Roblox Studio MCP, and Codex.
+- **Scope and output:** Standard MeshPart campaign integration, seven new Blender miniatures, data-driven faction and map profiles, HUD and tutorial, group selection, combat presentation, Studio evidence, and playtest materials.
+- **Human review and edits:** The project owner approved the Eastern Frontier V2 direction. Independent Checkpoint 3 classmate sessions and balance feedback are pending.
+- **Testing:** Automated Studio replay using regular player commands, UI checks, server rule regressions, simulated phone layout, and desktop frame timing. See [verification notes](Roblox/checkpoint3/MANUAL_TESTING.md).
+
+### Checkpoint 3 performance follow-up
+
+- **Date and person:** December 6, 2026. Codex, for Team Arsenal.
+- **Tools and output:** Roblox Studio MCP, MicroProfiler, and Scene Analysis. Added decoration culling, hover overlay reuse, incremental renderer updates, and a reproducible benchmark harness.
+- **Review and testing:** Compared 12×12, 14×14, and 16×16 in Studio, reran campaign regressions, and verified the same-map restore. Independent device review remains pending. [Performance report](Roblox/checkpoint3/PERFORMANCE.md)
+
+### Checkpoint 3 interface follow-up
+
+- **AI-assisted work:** Implemented the bottom command dock, contextual cards, command tooltips, and campaign setup. Reused imported Blender meshes for unit and settlement portraits.
+- **Review and testing:** Captured before-and-after Studio screenshots and ran automated rules regressions. The test notes distinguish desktop input checks, simulator checks, and pending independent player sessions. [Verification notes](Roblox/checkpoint3/MANUAL_TESTING.md)

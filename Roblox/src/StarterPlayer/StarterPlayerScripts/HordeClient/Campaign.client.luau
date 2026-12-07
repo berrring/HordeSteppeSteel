@@ -17,6 +17,7 @@ gui.Name="HordeUI";gui.ResetOnSpawn=false;gui.ZIndexBehavior=Enum.ZIndexBehavior
 gui.Parent=player:WaitForChild("PlayerGui")
 local state,mode,save,inc=nil,"menu",false,nil
 local selected,tileId,cityId
+local pendingBuild
 local legal,paths={},{}
 local viewport,hover
 local busy=false
@@ -27,6 +28,8 @@ local message="The eastern frontier awaits."
 local openMenu,openGame,redraw,request,openPause,openResult
 local activeLayers={}
 local visuals=Instance.new("Folder");visuals.Name="HordeSelectionLocal";visuals.Parent=workspace
+local effects=Instance.new("Folder");effects.Name="HordeEffectsLocal";effects.Parent=workspace
+local fieldLabels={}
 local function clear()
  for _,p in ipairs(activeLayers) do p:Destroy() end
  activeLayers={}
@@ -44,6 +47,43 @@ local function tilePart(id)
  local world=workspace:FindFirstChild("HordeWorld")
  return world and world:FindFirstChild("Tiles") and world.Tiles:FindFirstChild(id)
 end
+local function slotAt(tile,kind)
+ local slot=C.ConstructionSlots[kind]
+ local surface=tile.Position+Vector3.new(0,tile.Size.Y/2,0)
+ return surface+slot.offset,slot
+end
+local function worldText(anchor,text,color,offset,duration)
+ local label=S.label(gui,"Field feedback",text,UDim2.fromOffset(180,26),UDim2.new(),{
+  size=13,color=color,font=Enum.Font.GothamBold,
+ })
+ label.AnchorPoint=Vector2.new(.5,.5);label.ZIndex=2;label.Visible=false
+ label.TextXAlignment=Enum.TextXAlignment.Center
+ label.BackgroundColor3=S.Ink;label.BackgroundTransparency=.12;S.round(label,6)
+ fieldLabels[label]={anchor=anchor,offset=offset,started=os.clock(),duration=duration}
+end
+Run.RenderStepped:Connect(function()
+ for label,entry in pairs(fieldLabels) do
+  local elapsed=os.clock()-entry.started
+  if not entry.anchor.Parent or (entry.duration and elapsed>=entry.duration) then
+   fieldLabels[label]=nil;label:Destroy()
+  else
+   local rise=entry.duration and elapsed/entry.duration*1.1 or 0
+   local camera=workspace.CurrentCamera
+   local point,visible=camera:WorldToScreenPoint(entry.anchor.Position+entry.offset+Vector3.new(0,rise,0))
+   local width=camera.ViewportSize.X
+   local boardEdge=width-math.clamp(width*.29,178,300)-12
+   label.Position=UDim2.fromOffset(point.X,point.Y)
+   label.Visible=mode=="game" and visible and point.Y>75 and point.X>=45 and point.X+90<boardEdge
+  end
+ end
+end)
+local function marker(parent,position,size,color)
+ local part=Instance.new("Part")
+ part.Name="Field marker";part.Anchored=true;part.CanCollide=false;part.CanTouch=false
+ part.CanQuery=false;part.CastShadow=false;part.Material=Enum.Material.Neon
+ part.Size=size;part.Position=position;part.Color=color;part.Transparency=.46;part.Parent=parent
+ return part
+end
 local function hexOverlay(id,col,alpha,offset)
  local t=tilePart(id)
  if not t then return end
@@ -56,18 +96,43 @@ local function hexOverlay(id,col,alpha,offset)
  p.Color=col;p.Material=Enum.Material.Neon;p.Transparency=alpha
  p.CanQuery=false;p.CanTouch=false;p.CanCollide=false;p.CastShadow=false
  p.Parent=visuals
+ return p
+end
+local function attackTarget(u,t)
+ local target=t and t.unit and state.units[t.unit]
+ if u and not cityId and u.faction==state.playerFaction and not u.attacked and target
+    and target.faction~=u.faction and B.distance(state.tiles[u.tile],t)<=C.Units[u.kind].range then
+  return target
+ end
 end
 local function renderHighlights(pathEnd)
  visuals:ClearAllChildren()
  if not state or mode~="game" then return end
+ if pendingBuild then
+  local tile=tilePart(tileId)
+  if tile then
+   local position,slot=slotAt(tile,pendingBuild)
+   hexOverlay(tileId,S.Gold,.77,.045)
+   local ghost=marker(visuals,position+Vector3.new(0,slot.size.Y/2,0),slot.size,S.Gold)
+   local border=Instance.new("SelectionBox")
+   border.Adornee=ghost;border.Color3=S.Gold;border.LineThickness=.045;border.Parent=ghost
+   worldText(ghost,C.Buildings[pendingBuild].name.." preview",S.Gold,Vector3.new(0,2.4,0))
+  end
+  return
+ end
  if tileId then hexOverlay(tileId,S.Gold,.48,.041) end
  for id in pairs(legal) do hexOverlay(id,Color3.fromHex("77C9AB"),.76,.033) end
  if selected then
   local u=state.units[selected]
-  if u and u.faction==state.playerFaction and not u.attacked then
+  if u then
    for id,other in pairs(state.units) do
-    if other.faction~=u.faction and B.distance(state.tiles[u.tile],state.tiles[other.tile])<=C.Units[u.kind].range then
-     hexOverlay(other.tile,Color3.fromHex("DC6755"),.48,.046)
+    if attackTarget(u,state.tiles[other.tile]) then
+     local hovered=pathEnd==other.tile
+     local target=hexOverlay(other.tile,Color3.fromHex("DC6755"),hovered and .24 or .48,.046)
+     if hovered and target then
+      local result=Combat.calculate(state,u,other)
+      worldText(target,"Attack  •  "..result.damage.." damage",Color3.fromHex("FFAB92"),Vector3.new(0,3.6,0))
+     end
     end
    end
   end
@@ -85,7 +150,12 @@ local function worldTile(point)
  local ray=workspace.CurrentCamera:ViewportPointToRay(cursor.X,cursor.Y)
  local params=RaycastParams.new();params.FilterType=Enum.RaycastFilterType.Include;params.FilterDescendantsInstances={f,w:FindFirstChild("Armies"),w:FindFirstChild("Settlements")}
  local hit=workspace:Raycast(ray.Origin,ray.Direction*2500,params)
- if hit then return hit.Instance:GetAttribute("TileId") end
+ if hit then
+  local parent=hit.Instance.Parent
+  local group=parent and parent.Parent
+  local picked=group and (group.Name=="Armies" or group.Name=="Settlements") and parent.Name
+  return hit.Instance:GetAttribute("TileId"),picked,group and group.Name
+ end
 end
 local function focus(id)
  if not state or not id then return end
@@ -93,17 +163,30 @@ local function focus(id)
  if t then Camera.focus(B.position(t.q,t.r)) end
 end
 local function flash(events)
- for _,e in ipairs(events or {}) do
-  if e.kind=="attack" or e.kind=="capture" then
+ local shown={}
+ for i=#(events or {}),1,-1 do
+  local e=events[i]
+  if not shown[e.tile] and (e.kind=="attack" or e.kind=="capture" or e.kind=="recruit" or e.kind=="build") then
    local t=tilePart(e.tile)
    if t then
-    local gui=Instance.new("BillboardGui");gui.Name="HordeCombatFloat";gui.AlwaysOnTop=true
-    gui.Size=UDim2.fromOffset(120,28);gui.StudsOffsetWorldSpace=Vector3.new(0,3.7,0);gui.Adornee=t;gui.Parent=player.PlayerGui
-    local l=Instance.new("TextLabel");l.Size=UDim2.fromScale(1,1);l.BackgroundTransparency=1
-    l.Text=e.kind=="capture" and "CAPTURED" or "-"..e.damage..(e.defeated and "  DEFEATED" or e.result and e.result.retreated and "  RETREAT" or "")
-    l.Font=Enum.Font.GothamBold;l.TextScaled=true;l.TextStrokeTransparency=.25;l.TextColor3=e.kind=="capture" and S.Gold or Color3.fromHex("FF936F");l.Parent=gui
-    Tween:Create(gui,TweenInfo.new(1.15),{StudsOffsetWorldSpace=gui.StudsOffsetWorldSpace+Vector3.new(0,2.1,0)}):Play()
-    task.delay(1.25,function() gui:Destroy() end)
+    shown[e.tile]=true
+    local position=t.Position+Vector3.new(0,t.Size.Y/2,0)
+    local color,text=S.Gold,"Settlement captured"
+    if e.kind=="attack" then
+     color=Color3.fromHex("FFAB92")
+     text="−"..e.damage.." HP"..(e.defeated and "  •  Defeated" or e.result.retreated and "  •  Retreat" or "")
+    elseif e.kind=="build" then
+     position=slotAt(t,e.building)
+     text=C.Buildings[e.building].name.." completed"
+    elseif e.kind=="recruit" then
+     local u=state.units[e.unit]
+     text=u and C.Units[u.kind].name.." recruited" or "Unit recruited"
+    end
+    local pulse=marker(effects,position+Vector3.new(0,.11,0),Vector3.new(.06,1.6,1.6),color)
+    pulse.Shape=Enum.PartType.Cylinder;pulse.CFrame*=CFrame.Angles(0,0,math.pi/2)
+    worldText(pulse,text,color,Vector3.new(0,3.4,0),2.1)
+    Tween:Create(pulse,TweenInfo.new(.65,Enum.EasingStyle.Quad),{Size=Vector3.new(.06,4.3,4.3),Transparency=1}):Play()
+    task.delay(2.15,function() pulse:Destroy() end)
    end
   end
  end
@@ -123,14 +206,21 @@ request=function(action,data)
  if r.message then note(r.message) end
  if state and state.result and action~="status" then openResult();return r.ok end
  if r.ok and (action=="start" or action=="continue") then
-  selected=nil;cityId="sarai";tileId=state.cities.sarai.tile
+  pendingBuild=nil;selected=nil;cityId="sarai";tileId=state.cities.sarai.tile
   Camera.configure(state.size,B.position(state.tiles[tileId].q,state.tiles[tileId].r))
   openGame()
  elseif mode=="game" and state then
   if selected and not state.units[selected] then selected=nil end
   if selected and r.ok and not cityId then tileId=state.units[selected].tile end
   redraw()
-  if r.ok and (action=="move" or action=="end" or action=="attack") then flash(state.events) end
+  if r.ok then
+   if action=="recruit" or action=="attack" then
+    for _,event in ipairs(state.events) do
+     if event.kind==action then focus(event.tile);break end
+    end
+   end
+   flash(state.events)
+  end
  elseif mode=="pause" and action=="save" and r.ok then
   openPause()
  end
@@ -207,6 +297,22 @@ openMenu=function(setup)
  banner=S.label(panel,"Message",message,UDim2.new(1,-2*pad,0,35),UDim2.fromOffset(pad,256+mapOffset),{size=13,color=S.Gold,wrap=true})
 end
 local top,context,side,feed,commandStrip
+local function selectArmy(u)
+ pendingBuild=nil;cityId=nil;tileId=u.tile;selected=u.id
+ context.CanvasPosition=Vector2.zero
+end
+local function nextArmy()
+ local order=state.unitOrder
+ local start=table.find(order,selected) or 0
+ for n=1,#order do
+  local u=state.units[order[(start+n-1)%#order+1]]
+  if u and u.faction==state.playerFaction and (u.mp>0 or not u.attacked) then
+   selectArmy(u);focus(u.tile);redraw()
+   return
+  end
+ end
+ note("No armies have orders remaining this turn.")
+end
 local function unitPanel(scroller,t,u)
  local d=C.Units[u.kind]
  header(scroller,"Title",d.name,UDim2.new(1,-7,0,29))
@@ -226,6 +332,26 @@ local function cityPanel(scroller,c,t)
  local garrison=t.unit and C.Units[state.units[t.unit].kind].name or "Open"
  local detail=string.format("City yield: %d gold / %d food / %d wood\nDefense +%d  ·  Garrison: %s",gold,food,wood,def,garrison)
  S.label(scroller,"CityStats",detail,UDim2.new(1,-7,0,54),nil,{size=13,color=S.Text,wrap=true})
+ if pendingBuild then
+  local kind=pendingBuild
+  local d=C.Buildings[kind]
+  local slot=C.ConstructionSlots[kind]
+  header(scroller,"BuildPreview",d.name,UDim2.new(1,-7,0,26))
+  S.label(scroller,"BuildSite",slot.label.."  •  "..c.name.."\n"..S.cost(d.cost),UDim2.new(1,-7,0,46),nil,{size=13,wrap=true})
+  S.button(scroller,"ConfirmBuild","Build "..d.name,UDim2.new(1,-5,0,37),nil,function()
+   if busy or pendingBuild~=kind then return end
+   pendingBuild=nil
+   request("build",{city=c.id,kind=kind})
+   redraw()
+  end,true,true)
+  S.button(scroller,"CancelBuild","Cancel preview",UDim2.new(1,-5,0,34),nil,function() pendingBuild=nil;redraw() end)
+  return
+ end
+ if t.unit then
+  S.button(scroller,"SelectGarrison","Select "..garrison,UDim2.new(1,-5,0,34),nil,function()
+   selectArmy(state.units[t.unit]);redraw()
+  end)
+ end
  if c.owner==state.playerFaction then
   header(scroller,"RecruitTitle",c.recruited==state.turn and "RECRUITED THIS TURN" or "RECRUIT",UDim2.new(1,-7,0,25)).TextSize=13
   for _,k in ipairs(C.UnitOrder) do
@@ -239,7 +365,9 @@ local function cityPanel(scroller,c,t)
   for _,k in ipairs(C.BuildingOrder) do
    local d=C.Buildings[k]
    local enabled,reason=Economy.eligible(state,state.playerFaction,c.id,k,"build")
-   S.button(scroller,"Build_"..k,d.name.."  ·  "..(c.buildings[k] and "Completed" or S.cost(d.cost)),UDim2.new(1,-5,0,34),nil,function() request("build",{city=c.id,kind=k}) end,
+   S.button(scroller,"Build_"..k,d.name.."  ·  "..(c.buildings[k] and "Completed" or S.cost(d.cost)),UDim2.new(1,-5,0,34),nil,function()
+    pendingBuild=k;context.CanvasPosition=Vector2.zero;focus(c.tile);redraw()
+   end,
    enabled)
    if not enabled then S.label(scroller,"BuildReason_"..k,reason,UDim2.new(1,-7,0,32),nil,{size=12,color=S.Muted,wrap=true}) end
   end
@@ -260,8 +388,9 @@ redraw=function()
  S.label(top,"Resources",purse,UDim2.new(.54,0,1,0),UDim2.new(.30,0,0,0),{size=14,color=S.Text,wrap=true})
  S.button(top,"Menu","Menu",UDim2.fromOffset(63,34),UDim2.new(1,-72,0,10),openPause)
  commandStrip:ClearAllChildren()
- S.button(commandStrip,"EndTurn","End turn",UDim2.new(1,-10,0,40),UDim2.fromOffset(5,4),function() request("end") end,true,true)
- S.button(commandStrip,"Focus","Focus  [F]",UDim2.new(1,-10,0,29),UDim2.fromOffset(5,49),function() focus(tileId) end,tileId~=nil)
+ S.button(commandStrip,"EndTurn","End turn",UDim2.new(1,-10,0,40),UDim2.fromOffset(5,4),function() request("end") end,not pendingBuild,true)
+ S.button(commandStrip,"NextArmy","Next army  [Tab]",UDim2.new(.62,-7,0,29),UDim2.fromOffset(5,49),nextArmy,not pendingBuild)
+ S.button(commandStrip,"Focus","Focus  [F]",UDim2.new(.38,-7,0,29),UDim2.new(.62,2,0,49),function() focus(tileId) end,tileId~=nil)
  context:ClearAllChildren();S.list(context,6)
  local t=tileId and state.tiles[tileId]
  local u=selected and state.units[selected]
@@ -278,8 +407,12 @@ redraw=function()
   header(context,"Orders","FIELD ORDERS",UDim2.new(1,-7,0,28))
   S.label(context,"StartHint","Click an army or settlement. Take Novgorod to win. Use labeled fords or the bridge.",UDim2.new(1,-7,0,89),nil,{size=14,wrap=true})
  end
- for _,event in ipairs(state.events or {}) do
-  if event.kind=="attack" then S.label(context,"CombatReport",event.text,UDim2.new(1,-7,0,85),nil,{size=13,color=S.Gold,wrap=true}) end
+ for i=#state.events,1,-1 do
+  local event=state.events[i]
+  if event.kind=="attack" and not pendingBuild then
+   S.label(context,"CombatReport",event.text,UDim2.new(1,-7,0,72),nil,{size=13,color=S.Gold,wrap=true})
+   break
+  end
  end
  legal,paths={},{}
  if u and u.faction==state.playerFaction and not cityId then legal,paths=B.moveRange(state,u) end
@@ -302,6 +435,7 @@ openGame=function()
  task.delay(.35,function() if mode=="game" then renderHighlights() end end)
 end
 openPause=function()
+ pendingBuild=nil
  mode="pause";Camera.pause(true);visuals:ClearAllChildren();clear()
  local bg=background("Pause")
  local p=card(bg,"Paused",430,365)
@@ -324,17 +458,22 @@ openResult=function()
  S.button(p,"Restart","Restart same map",UDim2.new(1,-40,0,44),UDim2.fromOffset(20,206),function() request("start",{size=state.size,faction=state.playerFaction,seed=state.seed}) end,true,true)
  S.button(p,"NewGame","Return to main menu",UDim2.new(1,-40,0,44),UDim2.fromOffset(20,263),function() openMenu(false) end)
 end
-local function mapSelect(id)
+local function mapSelect(id,picked,group)
+ if pendingBuild then return end
  local t=state.tiles[id]
  if not t then return end
  local u=selected and state.units[selected]
  if u and u.faction==state.playerFaction and not cityId and id~=u.tile then
   local target=t.unit and state.units[t.unit]
-  if target and target.faction~=state.playerFaction then
+  if attackTarget(u,t) and group~="Settlements" then
    request("attack",{unit=u.id,target=target.id});return
-  elseif legal[id] then request("move",{unit=u.id,tile=id});return end
+  elseif legal[id] and group~="Settlements" then request("move",{unit=u.id,tile=id});return end
  end
- if id==tileId and t.city and not cityId then
+ if group=="Armies" and state.units[picked] then
+  selectArmy(state.units[picked])
+ elseif group=="Settlements" and t.city then
+  tileId=id;cityId=t.city;selected=nil
+ elseif id==tileId and t.city and not cityId then
   cityId=t.city;selected=nil
  elseif id==tileId and cityId and t.unit then cityId=nil;selected=t.unit
  else
@@ -345,24 +484,26 @@ end
 UIS.InputBegan:Connect(function(inp,processed)
  if UIS:GetFocusedTextBox() then return end
  if (inp.KeyCode==Enum.KeyCode.Escape or inp.KeyCode==Enum.KeyCode.P) and not busy then
+  if pendingBuild then pendingBuild=nil;redraw();return end
   if mode=="game" then openPause() elseif mode=="pause" then openGame() end
   return
  end
  if processed or mode~="game" or busy or not state then return end
+ if inp.KeyCode==Enum.KeyCode.Tab and not pendingBuild then nextArmy();return end
  if inp.KeyCode==Enum.KeyCode.F then focus(tileId);return end
  if inp.UserInputType==Enum.UserInputType.MouseButton1 then
-  local id=worldTile()
-  if id then mapSelect(id) end
+  local id,picked,group=worldTile()
+  if id then mapSelect(id,picked,group) end
  end
 end)
 UIS.TouchTap:Connect(function(points,processed)
  if processed or busy or mode~="game" or not state then return end
- local id=worldTile(points[1])
- if id then mapSelect(id) end
+ local id,picked,group=worldTile(points[1])
+ if id then mapSelect(id,picked,group) end
 end)
 local elapsed=0
 Run.Heartbeat:Connect(function(dt)
- if mode~="game" then return end
+ if mode~="game" or pendingBuild then return end
  elapsed+=dt
  if elapsed<.09 then return end
  elapsed=0

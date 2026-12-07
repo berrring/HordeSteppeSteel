@@ -12,6 +12,7 @@ Download the repository from **Code → Download ZIP**, extract it, and open one
 | --- | --- |
 | [Checkpoint 1](Roblox/Checkpoint1.rbxl) | Mongols versus Rus on the original 12-province road map. Start here for the short turn-loop demo. |
 | [Checkpoint 2](Roblox/Checkpoint2.rbxl) | Mongols versus Rus on the 12×12 strategy board, with retreat, recruitment, construction and a stronger AI. |
+| [Checkpoint 3](Roblox/Checkpoint3.rbxlx) | Mongols versus Rus with imported Eastern Frontier art, a bottom command bar, and responsive campaign setup. [Playtest build notes](Roblox/checkpoint3/README.md). |
 | [Frontier Skirmish](Roblox/FrontierSkirmish.rbxl) | Choose Mongols, Cumans, Byzantines, Seljuks or Khwarazm against Rus. Optional prototype outside the graded checkpoint scope. |
 
 Select an army or settlement. Teal indicates available movement and red indicates enemy targets. Use **WASD** or right drag to pan, wheel to zoom, **Q/E** to rotate and **F** to focus. End Turn hands control to Rus. Session checkpoints last until Studio Play stops.

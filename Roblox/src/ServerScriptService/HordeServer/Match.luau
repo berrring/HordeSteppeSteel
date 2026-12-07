@@ -171,6 +171,7 @@ function M.build(s,f,cityId,kind)
  if not ok then return false,reason end
  local city,def=s.cities[cityId],C.Buildings[kind]
  pay(s,f,def.cost);city.buildings[kind]=true;city.built=s.turn
+ table.insert(s.events,{kind="build",tile=city.tile,building=kind,faction=f})
  return true,def.name.." constructed at "..city.name.."."
 end
 function M.begin(s,f)

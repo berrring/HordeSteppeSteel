@@ -1,5 +1,17 @@
 # Team Arsenal — Process document v1
 
+## Checkpoint 3 process update
+
+The optimization pass measured all three board sizes with Roblox MicroProfiler, Scene Analysis, and client frame timing. The renderer reuses same-map terrain, and small scenery now follows the client camera. [Benchmarks and limitations](checkpoint3/PERFORMANCE.md)
+
+The interface revision puts army and settlement actions in a bottom dock. Recruitment and construction open horizontal card shelves, and the menu and cards share the campaign's imported mesh library. Screenshot comparisons and desktop and simulator checks are recorded with the build. [Interface verification](checkpoint3/MANUAL_TESTING.md)
+
+Checkpoint 3 is a separate build in `Checkpoint3.rbxlx`. The production art path is Blender → vertex-colored GLB → Studio 3D Importer → reusable MeshParts in the campaign asset library. The renderer clones those assets by terrain, faction, and unit role. The shared map profile defines supported sizes, river parameters, settlements, and objectives.
+
+The server continues to validate currency and orders. The client handles the field guide, selection groups, and combat cues. The four additional civilization profiles are expansion data for the rules and renderer. The primary menu remains Mongol versus Rus.
+
+The instructor’s Checkpoint 3 hand-in calls for four independent classmate sessions, the top five observed issues, and a balance change list with reasons. The [playtest sheet](checkpoint3/PLAYTEST.md) tracks those pending sessions. The team’s existing ownership breakdown applies to the new build pending team confirmation. The portable place keeps Play-session checkpoints, and persistent saves are deferred. [Build and test materials](checkpoint3/README.md)
+
 December 3, 2026 · Horde: Steppe & Steel
 
 ## 1. Summary

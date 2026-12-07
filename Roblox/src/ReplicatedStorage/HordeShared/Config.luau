@@ -57,4 +57,9 @@ C.FieldOrigin=Vector3.new(-260,1,-205)
 C.HexRadius=4.75
 C.MaxUnits=14
 C.AssetScale=.76
+C.ConstructionSlots={
+ farm={offset=Vector3.new(-1.84,0,1.80),size=Vector3.new(1.42,.34,1.32),label="Farm plot"},
+ lumber={offset=Vector3.new(1.54,0,-1.93),size=Vector3.new(1.44,.42,1.08),label="Timber yard"},
+ fortress={offset=Vector3.new(-1.60,0,-.72),size=Vector3.new(4.30,1.05,3.42),label="Settlement foundation"},
+}
 return C
