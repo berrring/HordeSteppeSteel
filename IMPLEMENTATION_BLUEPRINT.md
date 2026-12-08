@@ -13,4 +13,4 @@ Checkpoint 1 preserves the authored 12-province network under `Roblox/checkpoint
 
 CP3 is [Checkpoint3.rbxlx](Roblox/Checkpoint3.rbxlx) with production source in [Roblox/checkpoint3/src](Roblox/checkpoint3/src). Board plans group orders and server Match resolves eligible orders. The client interprets snapshots and CombatCue events. CampaignAudio mixes those cues locally. Renderer uses imported MeshParts. Client Scenery manages small decorations.
 
-See the [CP3 data-flow diagram](Roblox/PROCESS.md#architecture-sketch), [frozen candidate](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md) and [remaining human tasks](HUMAN_TASKS.md). The ownership assignments still need team confirmation.
+See the [CP3 data-flow diagram](Roblox/PROCESS.md#architecture-sketch), [frozen candidate](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md) and [team and reviewer forms](Roblox/HUMAN_EVIDENCE_FORMS.md). The ownership assignments still need team confirmation.

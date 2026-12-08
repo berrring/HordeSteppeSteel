@@ -42,4 +42,4 @@ Each team member should complete this section personally with their actual AI us
 
 ## Current test coverage limits
 
-Existing records cover named scripted rules, Studio campaign scenarios and captured flows. They do not show that every feature, screen size, device, Roblox account or human play style was tested. The four classmate sessions, five observed usability findings, balance response, physical-device checks and cross-account asset access are pending in [the human task checklist](HUMAN_TASKS.md).
+Existing records cover named scripted rules, Studio campaign scenarios and captured flows. They do not show that every feature, screen size, device, Roblox account or human play style was tested. The four classmate sessions, five observed usability findings, balance response, physical-device checks and cross-account asset access are pending in [the team and reviewer forms](Roblox/HUMAN_EVIDENCE_FORMS.md).

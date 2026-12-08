@@ -18,5 +18,5 @@ The three checkpoints are separate places. Use the named build for each review. 
 ## Documentation and hand-in evidence
 
 - [Process Document v1](Roblox/PROCESS.md) · [Technical blueprint and owners](IMPLEMENTATION_BLUEPRINT.md) · [Decision Log](DECISION_LOG.md) · [AI use and human review records](AI_TRANSPARENCY.md) · [Asset credits and permissions](Roblox/checkpoint3/ASSET_CREDITS.md).
-- [Remaining human tasks](HUMAN_TASKS.md) · [Team, peer, Swap Review and external access forms](Roblox/HUMAN_EVIDENCE_FORMS.md).
+- [Team, peer, Swap Review and external access forms](Roblox/HUMAN_EVIDENCE_FORMS.md) · [CP3 classmate playtest sheet](Roblox/checkpoint3/PLAYTEST.md).
 - [Historical Godot reference](legacy/godot-reference/README.md) · [Retired Python prototype](legacy/python-prototype/README.md) · [Optional Frontier Skirmish build](Roblox/FrontierSkirmish.rbxl).

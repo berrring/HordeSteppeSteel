@@ -17,7 +17,7 @@ Download the selected revision from **Code → Download ZIP**, extract it, and o
 
 Select an army or settlement. Teal indicates available movement and red indicates enemy targets. Use **WASD** or right drag to pan, wheel to zoom, **Q/E** to rotate and **F** to focus. End Turn hands control to Rus. Session checkpoints last until Studio Play stops.
 
-The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Blue as its base. CP1 and CP2 maps use native geometry. CP3 uses imported Blender art. Smaller viewports can crowd labels. The [known issues](Roblox/PROCESS.md#known-issues) and [human tasks](HUMAN_TASKS.md) describe remaining account, physical-device, peer and balance checks.
+The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Blue as its base. CP1 and CP2 maps use native geometry. CP3 uses imported Blender art. Smaller viewports can crowd labels. The [known issues](Roblox/PROCESS.md#known-issues), [playtest sheet](Roblox/checkpoint3/PLAYTEST.md) and [review forms](Roblox/HUMAN_EVIDENCE_FORMS.md) describe remaining account, physical-device, peer and balance checks.
 
 ## Team Arsenal
 

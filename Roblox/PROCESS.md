@@ -20,7 +20,7 @@ Original process entry dated December 3, 2026. See the [submission index](../SUB
 - In Checkpoint 2, the player commands the Mongols against Rus on a 12×12 board.
 - The player moves armies, fights, recruits units and builds to fund later turns.
 - The server resolves orders, paid AI actions and capital victory or defeat.
-- The graded builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). Their requirements, evidence and remaining people-dependent work are listed in the [submission index](../SUBMISSION_INDEX.md) and [human checklist](../HUMAN_TASKS.md).
+- The graded builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). Their requirements and evidence are listed in the [submission index](../SUBMISSION_INDEX.md). People-dependent checks are recorded in the [review forms](HUMAN_EVIDENCE_FORMS.md) and [CP3 playtest sheet](checkpoint3/PLAYTEST.md).
 
 ## 2. Team and roles
 
