@@ -12,7 +12,7 @@ The server continues to validate currency and orders. The client handles the fie
 
 The instructor’s Checkpoint 3 hand-in calls for four independent classmate sessions, the top five observed issues, and a balance change list with reasons. The [playtest sheet](checkpoint3/PLAYTEST.md) tracks those pending sessions. The team’s existing ownership breakdown applies to the new build pending team confirmation. The portable place keeps Play-session checkpoints, and persistent saves are deferred. [Build and test materials](checkpoint3/README.md)
 
-December 3, 2026 · Horde: Steppe & Steel
+Original process entry dated December 3, 2026. See the [submission index](../SUBMISSION_INDEX.md) for the current package.
 
 ## 1. Summary
 
@@ -20,7 +20,7 @@ December 3, 2026 · Horde: Steppe & Steel
 - In Checkpoint 2, the player commands the Mongols against Rus on a 12×12 board.
 - The player moves armies, fights, recruits units and builds to fund later turns.
 - The server resolves orders, paid AI actions and capital victory or defeat.
-- The graded build is [Checkpoint2.rbxl](Checkpoint2.rbxl).
+- The graded builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). Their requirements and evidence are tracked separately in the [audit](../CHECKPOINT_AUDIT.md).
 
 ## 2. Team and roles
 
@@ -33,7 +33,7 @@ These are blueprint assignments. Each member still needs to confirm current owne
 
 ## 3. Pipeline
 
-1. Edit Luau under [src](src). The tree mirrors the services in Studio.
+1. Edit Luau in the relevant source tree. [CP1](checkpoint1/src), [CP2](src) and [CP3](checkpoint3/src) mirror their Studio services.
 2. Keep unit, color and terrain definitions in shared modules. Author or preserve model templates in the place's `ServerStorage.HordeAssets`. The renderer builds the board and selects the templates or native equivalents for play.
 3. Sync changes to a working copy of the standalone place in the corresponding services. Use the [Roblox README](README.md) for the optional model package build. The package and the standalone place files are separate deliverables.
 4. Start Play in Studio. Run the manual campaign route and, when rules change, the focused server checks described in the [manual checklist](MANUAL_CHECKLIST.md).
@@ -70,13 +70,15 @@ See [AI Transparency](../AI_TRANSPARENCY.md). For this hand-in, Codex consolidat
 
 ## 8. Assets and credits
 
+Use the [unified credits and permissions table](checkpoint3/ASSET_CREDITS.md) for Blender, audio, native parts and legacy assets.
+
 - **Portable units, settlements and terrain.** Roblox native geometry from [CampaignArt](src/ServerScriptService/HordeServer/CampaignArt.luau) and [Renderer](src/ServerScriptService/HordeServer/Renderer.luau). Project attribution is Team Arsenal. Individual art attribution and separate redistribution terms are unconfirmed.
 - **Refined showcase and original mounted archer reference.** Preserved in [HordeSteppeSteel.rbxm](HordeSteppeSteel.rbxm). See the [asset inventory](checkpoint1/docs/Checkpoint1-Assets.md) for model names and origins. Original authors, external source URLs and licences are unconfirmed.
 - **Engine and native primitives.** Roblox Studio by Roblox. See the [Roblox Studio documentation](https://create.roblox.com/docs/studio/setup). This credit does not grant rights to any third-party asset.
 
 ## 9. How to run
 
-Follow [the main README](../README.md#play) with Studio installed and signed in. Open Checkpoint2.rbxl, press Play, select New Campaign and then Start Campaign. Select an army, move to a highlighted tile and press End Turn.
+Download the selected revision from the [submission index](../SUBMISSION_INDEX.md). Extract the ZIP, open that checkpoint's place in Roblox Studio, then press **Play → New campaign → Start campaign**. Select an army, move to a marked tile and end the turn. Use [CP3-RC1](checkpoint3/PLAYTEST_CANDIDATE.md) for classmate testing.
 
 ## Architecture sketch
 
@@ -94,14 +96,25 @@ Player → Campaign UI and CameraController
               └─ Renderer / CampaignArt → Workspace board and units
 ```
 
+CP3 extends the same authority boundary.
+
+```text
+Campaign UI / group selection → Command → GameManager → Match / Board
+Client renderer and HUD ← server snapshot ← committed order / AI turn
+Combat effects and CampaignAudio ← CombatCue and committed action feedback
+Workspace board ← server Renderer ← imported MeshPart library
+Camera and Scenery → client-only presentation
+```
+
 ## Known issues
 
 1. Small landscape viewports can crowd map labels. Pan or zoom to read a covered label.
 2. Physical touch testing remains open. Studio landscape simulation is not a device test.
 3. Checkpoints reset when the Play server closes.
-4. Legacy showcase mesh references may warn or render invisibly. Active maps use native equivalents.
+4. Legacy showcase mesh references may warn or render invisibly. CP1 and CP2 use native equivalents on their boards. CP3 references imported meshes whose availability still needs a second-account check.
 5. Independent classmate balance and second-account checks remain open.
-6. The additional factions in Frontier Skirmish have not had a separate human balance pass.
+6. Frontier Skirmish factions lack a separate human balance pass.
+7. CP3 physical-device performance and hosted audio access remain open. See [the performance report](checkpoint3/PERFORMANCE.md) and [candidate checks](checkpoint3/PLAYTEST_CANDIDATE.md).
 
 ## One-minute CP2 demo and hand-in
 

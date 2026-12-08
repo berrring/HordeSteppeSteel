@@ -52,3 +52,56 @@ In the current Studio session, a five-second 12×12 timing check at Sarai averag
 [Army card](evidence/interface/after-unit.jpg) · [Construction shelf](evidence/interface/after-build.jpg) · [Build slot preview](evidence/interface/after-placement.jpg) · [Recruitment shelf](evidence/interface/after-recruit.jpg)
 
 [Phone menu](evidence/interface/phone-menu.jpg) · [Phone setup](evidence/interface/phone-setup.jpg) · [Phone board](evidence/interface/phone-game.jpg) · [Phone recruitment restriction](evidence/interface/phone-recruit.jpg) · [Phone turn 2](evidence/interface/phone-turn.jpg)
+
+## Army and combat presentation
+
+Reopened the rebuilt place in Studio, started a 12×12 campaign on seed 1811, and moved the Horse Archer toward Sarkel. On turn 2, the preview predicted 5 damage and 15 HP remaining for a Rus Spearman. Confirming the attack produced the displayed result. During the next Rus turn the camera followed the melee strike that routed the Horse Archer. The server snapshot and removal of the board model agreed. The client console showed zero errors in that sequence.
+
+The 19 smoke checks and 17 focused rule checks passed. The rules scenarios still produced a Mongol win on turn 11 and a Rus win against an idle player on turn 5. Retreat calculation passed the focused tests. Its presentation was not captured in this run.
+
+The opening viewport was 502×521 with automatic quality. A five-second sample on the pre-change build measured 12.00 FPS and 84.45 ms p95. The rebuilt place measured 17.14 FPS and 59.32 ms p95. Scene Analysis reported 319 and 315 3D objects respectively. Studio pacing varied between runs, so these timings do not establish a performance gain or prove that combat sustains 30 FPS. Standalone and physical-device combat performance remain unverified.
+
+[Army selection](evidence/combat/army-selection.jpg) · [Reach and targets](evidence/combat/attack-range.jpg) · [Attack preview](evidence/combat/attack-preview.jpg) · [Arrow release](evidence/combat/arrow-release.jpg) · [Turn 5 defeat](evidence/combat/campaign-defeat.jpg) · [7-second combat clip](evidence/combat/combat-sequence.mp4)
+
+## Gameplay pacing
+
+On the reopened Studio build, **Select all** selected the three starting armies. One board click moved two armies to distinct tiles and left the third in place. The group check also exercised a destination that moved all three armies, matched the shared planner to server results, and rejected malformed lists, duplicate and enemy IDs, occupied destinations, and spent armies. The pause control cycled through Normal, Fast, and Instant. An Instant group move placed all three models at their committed destinations. Ending the turn advanced the tutorial and highlighted the next available army without following individual Rus actions.
+
+Both Studio replays used 12×12 seed 1811 and the same scripted commands with [PlaytestDriver](PlaytestDriver.luau). They won on turn 11 with 41 moves, 26 attacks, 10 recruits, 2 builds, and 10 End Turn commands. Time through victory includes the same 110 ms pause requested between commands. Command latency measures accepted request to server reply and excludes that pause.
+
+| Measure | Before | After |
+| --- | ---: | ---: |
+| Campaign replay | 64.0 s | 36.5 s |
+| End Turn mean | 2.40 s | 0.18 s |
+| Attack mean | 0.79 s | 0.18 s |
+| Move mean | 0.046 s | 0.176 s |
+| Recruit mean | 0.044 s | 0.176 s |
+| Build mean | 0.044 s | 0.176 s |
+
+The two updated runs took 36.6 s and 36.5 s. Short orders regressed in these Studio samples, with their times clustered around 176 ms. The captures do not isolate frame pacing from command overhead or predict standalone latency. Group orders were tested separately, so the replay comparison excludes time saved from replacing individual clicks.
+
+The 19 smoke checks and 17 focused rules checks passed. The reference victory and defeat still occurred on turns 11 and 5. [Group movement screenshot](evidence/pacing/group-movement.jpg) · [7-second gameplay recording](evidence/pacing/group-and-turn.mp4)
+
+## Settlement development
+
+Reopened the standalone build in Studio and used the campaign UI on 12×12 seed 1811. Built Sarai's farm, timber camp, and fortress over three turns. The selected plot preview matched the completed mesh. The landmark persisted as each upgrade was added. The finished card reported 6 gold, 8 food, and 7 timber per turn from Sarai, plus 4 total defense and three completed buildings. The empire food increase from the farm and the timber increase from the camp were each 4 per turn.
+
+Recruited one Horse Archer and observed its teal rally message. A single group order captured four neutral tiles. The holdings counter went from 7 to 11 and the feed reported the four holdings and the resulting +1 food per turn. Close-up screenshots use a temporary Studio camera pose. The gameplay camera uses its existing controls.
+
+All 36 existing rules checks and the group movement smoke check passed. The scenario replays still reached Mongol victory on turn 11 and passive defeat on turn 5. The renderer adds one MeshPart per completed plot, reuses the original imported assets, and retains the settlement model between upgrades. This pass did not include a physical-device or frame-rate benchmark.
+
+[Sarai at the start](evidence/settlements/sarai-opening.jpg) · [Farm preview](evidence/settlements/farm-preview.jpg) · [Farm income](evidence/settlements/farm-complete.jpg) · [Recruitment](evidence/settlements/recruit-rally.jpg) · [Developed Sarai](evidence/settlements/sarai-developed.jpg) · [Sarai districts](evidence/settlements/sarai-districts.jpg) · [Novgorod timber quarter](evidence/settlements/novgorod-timber-quarter.jpg) · [Territorial expansion](evidence/settlements/territory-expansion.jpg)
+
+## Audio and atmosphere
+
+In the saved audio revision, both background tracks loaded and produced nonzero playback loudness in Studio. The title and pause menus both opened the mixer. Muting Music left Effects at 78% after adjustment. Muting Effects left the restored Music level at 42%. Effects were then restored to 68% for recording.
+
+A live command replay fired bow and impact sounds. The victory dialog played the ascending cue. Restarting and ending turns until the Rus captured Sarai played the descending cue on the defeat dialog.
+
+The live clip shows farm construction, Horse Archer recruitment, and End Turn. Studio's capture contains 48 kHz stereo AAC. A decoded volume scan measured a peak of −17 dBFS in the six-second clip. The client uses five reusable sound objects, and the 36 rules checks, campaign scenarios, and group movement check passed.
+
+[Recorded Studio gameplay with live sound](evidence/audio/settlement-audio.mp4) · [Audio sources and settings](AUDIO.md)
+
+## CP3-RC1 audit rerun
+
+The saved place matched the [frozen candidate](PLAYTEST_CANDIDATE.md) by SHA-256 and all 19 embedded production sources. The December 7 Studio audit returned 19 smoke checks, Mongol victory on turn 11, Rus victory on turn 5 and a group order that moved three armies. A live 12×12 seed 1811 campaign showed the first-turn tutorial and advanced from step 1/4 to 2/4 with Next Army. The title music loaded on the local account. Independent classmate sessions, physical-device checks and access with another account remain pending.

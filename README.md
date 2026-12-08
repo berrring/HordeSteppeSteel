@@ -1,23 +1,23 @@
 # Horde: Steppe & Steel
 
-Team Arsenal's turn-based strategy game runs in **Roblox Studio**. The archived Godot rules and retired Python prototype provide historical context.
+Team Arsenal's turn-based strategy game runs in **Roblox Studio**. The [submission index](SUBMISSION_INDEX.md) links the exact builds, test results, recordings and review forms for all three checkpoints.
 
 ## Play
 
 **Engine:** Roblox Studio with Luau. The December 3 local Studio run used version 0.749.0.7491426. Install Studio and sign in before starting the five-minute quick start below.
 
-Download the repository from **Code → Download ZIP**, extract it, and open one of these files using **File → Open from File** in Roblox Studio. Press **Play → New Campaign → Start Campaign**. The standalone places include the scripts and art needed to play.
+Download the selected revision from **Code → Download ZIP**, extract it, and open one of these files using **File → Open from File** in Roblox Studio. Press **Play → New campaign → Start campaign**. The places include their runtime scripts. CP3 uses hosted Roblox mesh and audio references whose access must be confirmed on the reviewer's account.
 
 | Build | What to play |
 | --- | --- |
 | [Checkpoint 1](Roblox/Checkpoint1.rbxl) | Mongols versus Rus on the original 12-province road map. Start here for the short turn-loop demo. |
 | [Checkpoint 2](Roblox/Checkpoint2.rbxl) | Mongols versus Rus on the 12×12 strategy board, with retreat, recruitment, construction and a stronger AI. |
-| [Checkpoint 3](Roblox/Checkpoint3.rbxlx) | Mongols versus Rus with imported Eastern Frontier art, a bottom command bar, and responsive campaign setup. [Playtest build notes](Roblox/checkpoint3/README.md). |
+| [Checkpoint 3](Roblox/Checkpoint3.rbxlx) | Mongols versus Rus with imported Eastern Frontier art, a bottom command bar, and a first-turn tutorial. [CP3-RC1 build identity](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md). |
 | [Frontier Skirmish](Roblox/FrontierSkirmish.rbxl) | Choose Mongols, Cumans, Byzantines, Seljuks or Khwarazm against Rus. Optional prototype outside the graded checkpoint scope. |
 
 Select an army or settlement. Teal indicates available movement and red indicates enemy targets. Use **WASD** or right drag to pan, wheel to zoom, **Q/E** to rotate and **F** to focus. End Turn hands control to Rus. Session checkpoints last until Studio Play stops.
 
-The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Blue as its base. Original showcase models and the mounted archer reference are preserved. Portable native geometry replaces opaque archived mesh geometry on the active maps. Smaller viewports can hide crowded labels until the camera is moved. Physical-device, peer and balance testing remain open.
+The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Blue as its base. CP1 and CP2 maps use native geometry. CP3 uses imported Blender art. Smaller viewports can crowd labels. The [known issues](Roblox/PROCESS.md#known-issues) and [human tasks](HUMAN_TASKS.md) describe remaining account, physical-device, peer and balance checks.
 
 ## Team Arsenal
 
@@ -32,11 +32,11 @@ The art uses Steppe Green, Wood Brown, Bronze Gold, Snow White and Deep Steel Bl
 
 ## Repository map
 
-- `Roblox/src` — shared rules, authoritative server and client UI/camera.
-- `Roblox/tests` — Luau campaign and rules checks.
-- `Roblox/checkpoint1` — CP1 source, evidence and defense notes.
-- `legacy` — Godot reference. The standalone Roblox places are the current entry points.
+- `Roblox/checkpoint1/src` — CP1 authored province campaign.
+- `Roblox/src` — CP2 and Frontier Skirmish implementation. `Roblox/tests` contains the shared rules suites.
+- `Roblox/checkpoint3/src` — CP3 campaign. Its parent folder contains the test driver, art pipeline, credits and evidence.
+- `legacy/godot-reference` and `legacy/python-prototype` — earlier code, isolated from the Roblox builds. Their test totals are historical.
 
 See the [process document](Roblox/PROCESS.md) for the architecture, owners, known issues and CP2 hand-in.
 
-[Checkpoint 2 hand-in package](Roblox/CP2_HAND_IN.md).
+[CP1 hand-in](Roblox/checkpoint1/CP1_HAND_IN.md) · [CP2 hand-in](Roblox/CP2_HAND_IN.md) · [CP3 playtest materials](Roblox/checkpoint3/README.md).

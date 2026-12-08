@@ -1,5 +1,7 @@
 # Engineering Decision Log — Horde: Steppe & Steel
 
+ADRs 001–002 and the November 5 command contract are historical Godot records. ADR-005 supersedes their engine choice. See the [active build index](SUBMISSION_INDEX.md) for Roblox paths.
+
 ## ADR-001: Three-Province Scenario Isolation
 - **Developer:** Aziret (Core Architecture Lead)
 - **Date:** 2026-11-03
@@ -49,7 +51,8 @@
 
 ## ADR-004: Strategy camera and map topography
 
-- **Status:** Roblox implementation adopted by the December 3 review. The earlier dual-mode Godot camera remains a historical design.
+- **Dated evidence:** December 3, 2026, [Studio review](Roblox/CHECKPOINT_REVIEW.md).
+- **Alternative and reason:** The earlier dual-mode camera required switching views and control sets. One strategy view keeps roads, terrain and selection in the same frame during orders.
 - **Decision:** Use a raised perspective camera with pan, zoom, rotation and focus. Show terrain with native stepped plates and use labels, timber bridges, ford markers and ownership edges to support reading by shape as well as color.
 - **Evidence:** The Studio check exercised selection and both campaign loops. The portable map and model checks are documented in Roblox/CHECKPOINT_REVIEW.md.
 
@@ -61,11 +64,12 @@
 - **Deferred:** Godot's separate tactical scene and replay, procedural audio, its dual-mode camera and persistent saves. The Godot code remains a reference.
 - **Delivery:** Separate checkpoint places keep the authored campaign and the expanded board reproducible. The five-choice Frontier Skirmish is an optional sandbox outside the graded scope. See Roblox/CHECKPOINT_REVIEW.md.
 
-## 2026-11-05 — Campaign command and turn contract
+- **Alternative and reason:** Keeping Godot as the active hand-in would retain its tools and scenes. The recorded Roblox delivery gives reviewers a single saved place and separates server rules from client presentation.
+
+## 2026-11-05 — Historical Godot campaign command and turn contract
 
 - Integrated Alen camera/terrain changes before campaign repairs.
-- Godot remains the implementation; the pasted Unity plan supplies gameplay
-  scope, not a request to migrate engines. Both scenarios remain available.
+- Godot remained the active implementation on November 5. The Unity plan supplied gameplay scope for the historical project. Both Godot scenarios remained available at that revision.
 - Friendly orders move the entire army to an adjacent province; merging uses
   the lower remaining budget. The slowest unit determines movement, modified
   by faction and rounded up. Battles consume remaining movement.
@@ -90,7 +94,7 @@ The second sandbox uses Studio's GLB importer. A single vertex-colored primitive
 
 ### Checkpoint 3 campaign integration
 
-The project owner approved Eastern Frontier V2 for Checkpoint 3 on December 6, 2026. Use Studio-imported mesh templates for the full campaign, retaining separate unit and settlement pivots. Keep the 12×12 Mongol versus Rus matchup as the primary campaign and describe alternative civilization rosters and architecture in shared data. Add selection groups for finding and cycling units. Orders still apply to one active army through the existing server validation.
+The project owner approved Eastern Frontier V2 for Checkpoint 3 on December 6, 2026. Use Studio-imported mesh templates for the full campaign, retaining separate unit and settlement pivots. Keep the 12×12 Mongol versus Rus matchup as the primary campaign and describe alternative civilization rosters and architecture in shared data. Add selection groups for finding and cycling units. At integration, orders applied to one active army. The later pacing pass added server-validated group orders.
 
 Keep saves for the running Studio session and defer persistent storage. Hold the balance values steady until the four independent classmate sessions provide evidence for adjustments. [Checkpoint 3 playtest plan](Roblox/checkpoint3/PLAYTEST.md)
 
@@ -101,3 +105,9 @@ Keep the approved Blender silhouettes in the main scene and cull only small deco
 ### Checkpoint 3 interface
 
 Keep turn controls in a fixed bottom dock and reveal recruitment and construction shelves when requested. Use the approved Blender models for portraits and pair resource symbols with text. Keep the original Play-session saves, server validation, and per-army orders. The camera offsets the composition for the dock height while keeping the same pan, zoom, orbit, and focus controls. [Interface verification](Roblox/checkpoint3/MANUAL_TESTING.md)
+
+## 2026-12-07 — Freeze CP3-RC1 and pin the verified CP2 file
+
+Use one hashed place with matching Luau and seed 1811 for all four independent sessions. A moving build or different seeds would obscure comparisons. Give any later repair or balance adjustment a separate candidate ID. [CP3-RC1](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md).
+
+Use an immutable commit link and SHA-256 for CP2. Moving the historical tag would change the contents behind earlier links. [CP2 verified reference](Roblox/CP2_HAND_IN.md).

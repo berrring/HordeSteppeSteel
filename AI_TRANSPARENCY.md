@@ -76,7 +76,7 @@ necessary for subjective balance and pacing.
 
 ## Visual sandbox AI log
 
-Codex configured MCP for Blender, authored the original procedural Blender kit and 5×5 board, implemented the Roblox review place, and captured Studio evidence. The Blender script, source scene, GLB, and local Roblox place are documented in [The Eastern Frontier](Roblox/visual-sandbox/README.md). Team approval of the visual direction and integration into the campaign are pending.
+Codex configured MCP for Blender, authored the original procedural Blender kit and 5×5 board, implemented the Roblox review place, and captured Studio evidence. The Blender script, source scene, GLB, and local Roblox place are documented in [The Eastern Frontier](Roblox/visual-sandbox/README.md). The project owner subsequently approved Eastern Frontier V2 for CP3 integration. Independent classmate review remains pending.
 
 For the second art pass, Codex expanded the terrain and villages, prepared the vertex-color GLB, imported the scene through Studio, and checked selection, framing, and frame timings. The original unit geometry and existing campaign were preserved.
 
@@ -96,5 +96,19 @@ For the second art pass, Codex expanded the terrain and villages, prepared the v
 
 ### Checkpoint 3 interface follow-up
 
+- **Tools and attribution:** Codex and Roblox Studio MCP for Team Arsenal. This entry describes the revision documented in the December 6–7 integration and interface evidence. Individual student review is pending.
+
 - **AI-assisted work:** Implemented the bottom command dock, contextual cards, command tooltips, and campaign setup. Reused imported Blender meshes for unit and settlement portraits.
 - **Review and testing:** Captured before-and-after Studio screenshots and ran automated rules regressions. The test notes distinguish desktop input checks, simulator checks, and pending independent player sessions. [Verification notes](Roblox/checkpoint3/MANUAL_TESTING.md)
+
+### Checkpoint 3 final campaign passes
+
+- **Person and timing** Codex for Team Arsenal. Combat, pacing, settlement, audio and final art were in the December 7 audited working copy.
+- **Tools and output** Codex, Blender and Roblox Studio MCP. Changes and evidence cover group orders, presentation, audio and synchronized Luau and place files. [Candidate and tests](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md).
+- **Human review** Individual student review, edits and peer execution are pending.
+
+### Checkpoint compliance preparation
+
+- **Person and date** Codex, December 7–8, 2026. Individual student review is pending.
+- **Tools and output** Git, Python, Node.js, Studio MCP and Codex. Reconciled source/build paths, archived the root prototype and prepared evidence and reviewer forms.
+- **Testing** The [CP2 ten-step checklist](Roblox/MANUAL_CHECKLIST.md) lists the Studio verification methods and actual results. Classmate and external results remain pending.

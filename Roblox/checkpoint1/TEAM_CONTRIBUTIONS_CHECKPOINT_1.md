@@ -2,6 +2,19 @@
 
 The evidence below verifies commit metadata and file diffs. Personal implementation, outside-Git collaboration and peer approval require each student's own confirmation. Dates are the recorded Git author dates. Assigned roles come from the blueprint and the archived project README. Historical Godot and Roblox work are presented separately.
 
+## December 8 evidence recheck
+
+The table below preserves the earlier recovery snapshot. Some hashes in that snapshot are absent from current remote refs. The latest main tree matches the earlier audited tree, while the commit history differs. Current diffs record work on each subsystem, and a commit subject naming a team member alone cannot attest their authorship.
+
+| Subsystem | Example current main revision | Displayed Git author |
+| --- | --- | --- |
+| Scenario isolation | `0d29dad` | Aziret Rakhmanov |
+| Godot economy validation and HUD | `12b52b4` | Aziret Rakhmanov |
+| Godot combat calculator extraction | `a73046e` | ayzsw |
+| Godot camera, topography and map palette | `515ce46` | Aziret Rakhmanov |
+
+For personal attribution use the [team evidence form](../HUMAN_EVIDENCE_FORMS.md#team-demonstrations-and-peer-verification) and request each member's own contribution link and description. Preserve the earlier history snapshot as a dated record.
+
 | Team member | Assigned role | Verified repository record | Remaining responsibility |
 | --- | --- | --- | --- |
 | Aziret | Core loop and campaign controller | Godot scenario isolation and tests (`214af15`, `23cc7a2`). Early Roblox match boot, networking and 18-cycle test diff (`e51fd2e`, `8b04f23`, `842d8cc`). | Independently play and explain initialization and turn progression. Confirm migration decision ownership. |
