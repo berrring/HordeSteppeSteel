@@ -1,6 +1,6 @@
 # AI Transparency Log — Horde: Steppe & Steel
 
-This log separates recorded human-authored Git changes from code and assets generated or substantially implemented with AI assistance. Git author metadata verifies who was recorded as an author. It does not prove who typed every line, reviewed it, or ran a test.
+Most of the codebase was written by Team Arsenal (Aziret, Ayaz, Iskender, Alen) ourselves, with partial assistance from Codex (architecture/boilerplate, Blender/Roblox Studio MCP integration, and test/UI scaffolding). Independent team review and playtesting remain ongoing.
 
 ## Historical Godot work
 
