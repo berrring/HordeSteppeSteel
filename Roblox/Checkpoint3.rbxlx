@@ -1178,11 +1178,13 @@ local B=require(Shared.Board)
 local Economy=require(Shared.Economy)
 local Combat=require(Shared.Combat)
 local S=require(script.Parent.UISkin)
+local Audio=require(script.Parent.CampaignAudio)
 local Atlas=require(script.Parent.AtlasUI)
 local Front=require(script.Parent.FrontEndUI)
 local Camera=require(script.Parent.CameraController)
 local Scenery=require(script.Parent.Scenery)
 local remote=Shared.Remotes:WaitForChild("Command")
+local combatCue=Shared.Remotes:WaitForChild("CombatCue")
 local player=Players.LocalPlayer
 game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false)
 local gui=Instance.new("ScreenGui")
@@ -1197,7 +1199,10 @@ backdrop.Parent=gui.Parent
 S.frame(backdrop,"Canvas",UDim2.fromScale(1,1),nil,S.Ink)
 local state,mode,save,inc=nil,"menu",false,nil
 local selected,tileId,cityId
-local pendingBuild
+local pendingBuild,pendingAttack
+local attackColor=Color3.fromHex("FF9D81")
+local threatTile=Color3.fromHex("C35848")
+local moveColor=Color3.fromHex("57B6A2")
 local groupSelection={}
 local cityTab
 local tutorialStep=0
@@ -1205,20 +1210,31 @@ local view
 local dockHeight=0
 local tutorialCopy={
  "Select a gold army on the map, or tap Next.",
- "Choose a teal tile to move your army.",
+ "Choose a teal tile to move. Select all to move several armies.",
  "End the turn and watch the Rus respond.",
  "You’re ready. Use a river crossing and capture Novgorod.",
 }
 local legal,paths={},{}
 local hover
 local busy=false
+local animationSpeed="Normal"
+local followingArmy
+local finishBuild,finishAttack
 local size=12
 local setupFaction="mongol"
 local seedText=""
 local message="The eastern frontier awaits."
-local openMenu,openGame,redraw,request,openPause,openResult
+local openMenu,openGame,redraw,request,openPause,openResult,openAudio
 local activeLayers={}
 local visuals=Instance.new("Folder");visuals.Name="HordeSelectionLocal";visuals.Parent=workspace
+local outline=Instance.new("Highlight")
+outline.Name="Active army outline"
+outline.FillTransparency=1
+outline.OutlineTransparency=.25
+outline.OutlineColor=S.Gold
+outline.DepthMode=Enum.HighlightDepthMode.Occluded
+outline.Enabled=false
+outline.Parent=visuals
 local cursors=Instance.new("Folder");cursors.Name="HordeHoverLocal";cursors.Parent=workspace
 local overlays,usedOverlays,overlayPool={},{},{}
 local attackTiles={}
@@ -1285,6 +1301,8 @@ local function clearPreviewLabel()
  previewLabel=nil
 end
 local function resetOverlays()
+ outline.Enabled=false
+ outline.Adornee=nil
  for key,p in pairs(overlays) do
   p.Parent=nil
   table.insert(overlayPool,p)
@@ -1306,11 +1324,12 @@ local function hexOverlay(id,col,alpha,offset,role)
    p=Instance.new("Part")
    p.Anchored=true
    p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth
-   p.Shape=Enum.PartType.Cylinder;p.Material=Enum.Material.Neon
+   p.Shape=Enum.PartType.Cylinder;p.Material=Enum.Material.SmoothPlastic
    p.CanQuery=false;p.CanTouch=false;p.CanCollide=false;p.CastShadow=false
   end
   p.Name="Preview "..id
-  p.Size=Vector3.new(.039,t.Size.X*.79,t.Size.X*.79)
+  local scale=role=="selected" and .87 or role=="move" and .64 or role=="path" and .72 or .79
+  p.Size=Vector3.new(.039,t.Size.X*scale,t.Size.X*scale)
   p.CFrame=(t.CFrame+Vector3.new(0,t.Size.Y/2+offset,0))*CFrame.Angles(0,0,math.pi/2)
   p.Color=col;p.Transparency=alpha
   p.Parent=visuals
@@ -1325,21 +1344,46 @@ local function attackTarget(u,t)
   return target
  end
 end
+local function groupMembers()
+ local members={}
+ if not selected or not groupSelection[selected] or not state.units[selected] then return members end
+ table.insert(members,state.units[selected])
+ for _,id in ipairs(state.unitOrder) do
+  if id~=selected and groupSelection[id] and state.units[id] then
+   table.insert(members,state.units[id])
+  end
+ end
+ return members
+end
+local function groupGoal(t)
+ return t and not t.unit and C.Terrain[t.terrain].move&lt;99
+end
 local function renderHover(pathEnd)
  debug.profilebegin("Horde/Hover preview")
  clearPreviewLabel()
  for key in pairs(usedOverlays) do if key:sub(1,5)=="path:" then usedOverlays[key]=nil end end
  local target=attackTiles[pathEnd]
  for _,record in pairs(attackTiles) do
-  record.part.Transparency=record==target and .24 or .48
+  record.part.Transparency=record==target and .08 or .25
  end
  if target then
   local result=Combat.calculate(state,state.units[selected],target.unit)
-  previewLabel=worldText(target.part,"Attack  •  "..result.damage.." damage",Color3.fromHex("FFAB92"),Vector3.new(0,3.6,0))
+  previewLabel=worldText(target.part,("−%d HP   ·   %d/%d left"):format(result.damage,result.hpAfter,target.unit.maxHp),
+   attackColor,Vector3.new(0,3.6,0))
  end
- if pathEnd and legal[pathEnd] then
-  local from=pathEnd
-  while from and legal[from] do hexOverlay(from,Color3.fromHex("A8EFBD"),.68,.061,"path");from=paths[from] end
+ if not target and pathEnd and groupGoal(state.tiles[pathEnd]) and not cityId and not pendingAttack and not pendingBuild then
+  local members=groupMembers()
+  if #members&gt;1 then
+   local orders=B.groupMoves(state,members,state.tiles[pathEnd])
+   for _,move in ipairs(orders) do hexOverlay(move.tile,S.Teal,.20,.061,"path") end
+   if #orders&gt;0 then
+    local markerPart=hexOverlay(pathEnd,S.Gold,.54,.058,"path")
+    if markerPart then previewLabel=worldText(markerPart,("%d armies advance"):format(#orders),S.Gold,Vector3.new(0,2,0)) end
+   end
+  elseif legal[pathEnd] then
+   local from=pathEnd
+   while from and legal[from] do hexOverlay(from,S.Teal,.28,.061,"path");from=paths[from] end
+  end
  end
  for key,p in pairs(overlays) do
   if not usedOverlays[key] then p.Parent=nil;table.insert(overlayPool,p);overlays[key]=nil end
@@ -1356,28 +1400,48 @@ local function renderHighlights(pathEnd)
   if tile then
    local position,slot=slotAt(tile,pendingBuild)
    hexOverlay(tileId,S.Gold,.77,.045,"build")
-   local ghost=marker(cursors,position+Vector3.new(0,slot.size.Y/2,0),slot.size,S.Gold)
-   local border=Instance.new("SelectionBox")
-   border.Adornee=ghost;border.Color3=S.Gold;border.LineThickness=.045;border.Parent=ghost
+   local ghost=game.ReplicatedStorage.FrontierPortraits[slot.asset]:Clone()
+   ghost.Name="Build preview"
+   ghost.Size*=slot.scale
+   ghost.CFrame=CFrame.new(position+Vector3.new(0,ghost.Size.Y/2,0))*CFrame.Angles(0,slot.yaw,0)
+   ghost.Anchored=true;ghost.CanCollide=false;ghost.CanTouch=false;ghost.CanQuery=false
+   ghost.CastShadow=false;ghost.Transparency=.38;ghost.Parent=cursors
+   local border=Instance.new("Highlight")
+   border.Adornee=ghost;border.FillColor=S.Gold;border.OutlineColor=S.Gold
+   border.FillTransparency=.65;border.OutlineTransparency=.12
+   border.DepthMode=Enum.HighlightDepthMode.Occluded;border.Parent=ghost
    renderHover(nil)
-   previewLabel=worldText(ghost,C.Buildings[pendingBuild].name.." preview",S.Gold,Vector3.new(0,2.4,0))
    return
   end
   renderHover(nil)
   return
  end
- if tileId then hexOverlay(tileId,S.Gold,.48,.041,"selected") end
+ if tileId then hexOverlay(tileId,S.Gold,.48,.049,"selected") end
+ local world=workspace:FindFirstChild("HordeWorld")
+ local armies=world and world:FindFirstChild("Armies")
+ local active=not cityId and selected and armies and armies:FindFirstChild(selected)
+ outline.Adornee=active or nil
+ outline.Enabled=active~=nil and active~=false
+ if pendingAttack then
+  local target=state.units[pendingAttack]
+  if target then
+   local mark=hexOverlay(target.tile,threatTile,.04,.063,"target")
+   renderHover(nil)
+   if mark then previewLabel=worldText(mark,"Attack target",attackColor,Vector3.new(0,3.4,0)) end
+   return
+  end
+ end
  for id in pairs(groupSelection) do
   local member=state.units[id]
   if member and id~=selected then hexOverlay(member.tile,S.Gold,.73,.043,"group") end
  end
- for id in pairs(legal) do hexOverlay(id,Color3.fromHex("77C9AB"),.76,.033,"move") end
+ for id in pairs(legal) do hexOverlay(id,moveColor,.46,.033,"move") end
  if selected then
   local u=state.units[selected]
   if u then
    for id,other in pairs(state.units) do
     if attackTarget(u,state.tiles[other.tile]) then
-     local target=hexOverlay(other.tile,Color3.fromHex("DC6755"),.48,.046,"attack")
+     local target=hexOverlay(other.tile,threatTile,.25,.046,"attack")
      if target then attackTiles[other.tile]={part=target,unit=other} end
     end
    end
@@ -1410,55 +1474,130 @@ local function focus(id)
  local t=state.tiles[id]
  if t then Camera.focus(B.position(t.q,t.r)) end
 end
-local function flash(events)
+local function pulseAt(position,color,copy)
+ local pulse=marker(effects,position+Vector3.new(0,.11,0),Vector3.new(.06,1.4,1.4),color)
+ pulse.Shape=Enum.PartType.Cylinder;pulse.CFrame*=CFrame.Angles(0,0,math.pi/2)
+ if copy then worldText(pulse,copy,color,Vector3.new(0,2.8,0),.95) end
+ local speed=C.AnimationSpeed[animationSpeed]
+ if speed&gt;0 then
+  Tween:Create(pulse,TweenInfo.new(.48*speed,Enum.EasingStyle.Quad),{Size=Vector3.new(.06,3.8,3.8),Transparency=1}):Play()
+ else
+  pulse.Transparency=.25
+  task.delay(.2,function() if pulse.Parent then pulse.Transparency=1 end end)
+ end
+ task.delay(copy and 1 or .32,function() pulse:Destroy() end)
+end
+local function surface(part)
+ return part.Position+Vector3.new(0,part.Size.Y*.5,0)
+end
+
+local function gains(values,before)
+ local changes={}
+ for _,key in ipairs(C.ResourceOrder) do
+  local amount=(values[key] or 0)-(before and before[key] or 0)
+  if amount~=0 then table.insert(changes,("%+d %s"):format(amount,S.Resource[key].name:lower())) end
+ end
+ return table.concat(changes," · ")
+end
+local function buildingBenefit(kind)
+ local def=C.Buildings[kind]
+ return def.income and gains(def.income).." / turn" or ("+%d defense"):format(def.defense)
+end
+local function flashTerritory(previous)
+ local gained=0
+ for _,id in ipairs(state.order) do
+  if state.tiles[id].owner~=state.playerFaction or previous.tiles[id].owner==state.playerFaction then continue end
+  gained+=1
+  if gained&gt;8 then continue end
+  local tile=tilePart(id)
+  if not tile then continue end
+  local glow=marker(effects,surface(tile)+Vector3.new(0,.075,0),Vector3.new(.045,tile.Size.X*.82,tile.Size.X*.82),S.Gold)
+  glow.Shape=Enum.PartType.Cylinder
+  glow.CFrame*=CFrame.Angles(0,0,math.pi/2)
+  glow.Material=Enum.Material.SmoothPlastic
+  glow.Transparency=.53
+  local duration=.54*C.AnimationSpeed[animationSpeed]
+  if duration&gt;0 then Tween:Create(glow,TweenInfo.new(duration),{Transparency=1}):Play() end
+  task.delay(math.max(duration,.18),function() glow:Destroy() end)
+ end
+ return gained
+end
+local function flash(events,previous,action)
  local shown={}
- for i=#(events or {}),1,-1 do
+ local count=0
+ for i=#events,1,-1 do
+  if count&gt;=6 then break end
   local e=events[i]
-  if not shown[e.tile] and (e.kind=="attack" or e.kind=="capture" or e.kind=="recruit" or e.kind=="build") then
-   local t=tilePart(e.tile)
-   if t then
-    shown[e.tile]=true
-    local position=t.Position+Vector3.new(0,t.Size.Y/2,0)
-    local color,text=S.Gold,"Settlement captured"
-    if e.kind=="attack" then
-     color=Color3.fromHex("FFAB92")
-     text="−"..e.damage.." HP"..(e.defeated and "  •  Defeated" or e.result.retreated and "  •  Retreat" or "")
-     local origin=tilePart(e.from)
-     if origin and e.result.range&gt;1 then
-      local start=origin.Position+Vector3.new(0,origin.Size.Y/2+2.2,0)
-      local finish=position+Vector3.new(0,1.2,0)
-      local trail=marker(effects,start,Vector3.new(.11,.11,.74),S.Gold)
-      trail.CFrame=CFrame.lookAt(start,finish);trail.Transparency=.05
-      Tween:Create(trail,TweenInfo.new(.24,Enum.EasingStyle.Linear),{Position=finish}):Play()
-      task.delay(.25,function() trail:Destroy() end)
-     end
-    elseif e.kind=="build" then
-     position=slotAt(t,e.building)
-     text=C.Buildings[e.building].name.." completed"
-    elseif e.kind=="recruit" then
-     local u=state.units[e.unit]
-     text=u and C.Units[u.kind].name.." recruited" or "Unit recruited"
-    end
-    local pulse=marker(effects,position+Vector3.new(0,.11,0),Vector3.new(.06,1.6,1.6),color)
-    pulse.Shape=Enum.PartType.Cylinder;pulse.CFrame*=CFrame.Angles(0,0,math.pi/2)
-    worldText(pulse,text,color,Vector3.new(0,3.4,0),2.1)
-    Tween:Create(pulse,TweenInfo.new(.65,Enum.EasingStyle.Quad),{Size=Vector3.new(.06,4.3,4.3),Transparency=1}):Play()
-    task.delay(2.15,function() pulse:Destroy() end)
-   end
+  local id=e.kind=="move" and e.route[#e.route] or e.tile
+  local part=id and not shown[id] and tilePart(id)
+  if not part then continue end
+  local position,color,copy=surface(part),S.Gold
+  if e.kind=="capture" then
+   copy="Settlement captured"
+  elseif e.kind=="move" and (action=="move" or action=="moveGroup") then
+   local claimed=previous and previous.tiles[id].owner~=state.tiles[id].owner
+   color=claimed and S.Gold or S.Teal
+   if claimed and count==0 then copy="Territory secured" end
+  elseif e.kind=="attack" and action=="end" then
+   color=attackColor
+   copy="−"..e.damage.." HP"..(e.defeated and " · Routed" or e.result.retreated and " · Retreated" or "")
+  elseif e.kind=="build" and action=="build" then
+   position=slotAt(part,e.building)
+   copy=buildingBenefit(e.building)
+  elseif e.kind=="recruit" and action=="recruit" then
+   local u=state.units[e.unit]
+   color=S.Teal
+   copy=u and C.Units[u.kind].name.." rallied" or "Army rallied"
+  else
+   continue
   end
+  shown[id]=true
+  count+=1
+  pulseAt(position,color,copy)
  end
 end
+
+combatCue.OnClientEvent:Connect(function(matchId,event,windup,playback)
+ if mode~="game" or not state or state.matchId~=matchId then return end
+ local startTile,endTile=tilePart(event.from),tilePart(event.tile)
+ if not startTile or not endTile then return end
+ local origin,target=surface(startTile),surface(endTile)
+ if playback&gt;0 and event.result.range&gt;1 then
+  local travel=.16*playback
+  task.delay(math.max(0,windup-travel),function()
+   if mode~="game" or not state or state.matchId~=matchId then return end
+   local start=origin+Vector3.new(0,2,0)
+   local finish=target+Vector3.new(0,1.15,0)
+   local bolt=marker(effects,start,Vector3.new(.12,.12,.85),S.Gold)
+   Audio.cue("bow")
+   bolt.CFrame=CFrame.lookAt(start,finish);bolt.Transparency=.02
+   Tween:Create(bolt,TweenInfo.new(travel,Enum.EasingStyle.Linear),{Position=finish}):Play()
+   task.delay(travel+.03,function() bolt:Destroy() end)
+  end)
+ end
+ task.delay(windup,function()
+  if mode~="game" or not state or state.matchId~=matchId then return end
+  local outcome=event.defeated and " · Routed" or event.result.retreated and " · Retreated" or ""
+  Audio.cue("impact")
+  pulseAt(target,S.Gold,"−"..event.damage.." HP"..outcome)
+ end)
+end)
+
 request=function(action,data)
  if busy then return end
  busy=true
- data=data or {};data.action=action
+ data=data or {};data.action=action;data.speed=animationSpeed
+ local previous,previousIncome=state,inc
  if state and action~="start" and action~="continue" and action~="status" then
   data.matchId=state.matchId;data.turn=state.turn
  end
- if action=="end" then note("Rus is taking its turn…") end
+ if action=="end" then
+  resetOverlays()
+  note("Rus is taking its turn…")
+ end
  local ok,r=pcall(function() return remote:InvokeServer(data) end)
  busy=false
- if not ok or not r then note("Server unavailable. Try again.");return false end
+ if not ok or not r then note("Server unavailable. Try again.");redraw();return false end
  state=r.state;save=r.hasSave;inc=r.income
  if r.message then note(r.message) end
  if state and state.result and action~="status" then openResult();return r.ok end
@@ -1466,23 +1605,42 @@ request=function(action,data)
   resetOverlays()
   table.clear(groupSelection)
   tutorialStep=action=="start" and 1 or 0
-  pendingBuild=nil;cityTab=nil;selected=nil;cityId=state.playerCapital;tileId=state.cities[cityId].tile
+  pendingBuild=nil;pendingAttack=nil;cityTab=nil;selected=nil;cityId=state.playerCapital;tileId=state.cities[cityId].tile
   Camera.configure(state.size,B.position(state.tiles[tileId].q,state.tiles[tileId].r))
   openGame()
  elseif mode=="game" and state then
   if selected and not state.units[selected] then selected=nil end
   for id in pairs(groupSelection) do if not state.units[id] then groupSelection[id]=nil end end
   if selected and r.ok and not cityId then tileId=state.units[selected].tile end
-  if r.ok and action=="move" and tutorialStep==2 then tutorialStep=3 end
+  local movement=action=="move" or action=="moveGroup"
+  if r.ok and previous and (movement or action=="build") then
+   local claimed=movement and flashTerritory(previous) or 0
+   Audio.cue(action=="build" and "build" or claimed&gt;0 and "claim" or action=="moveGroup" and "march" or "move")
+   local delta=inc and previousIncome and gains(inc,previousIncome) or ""
+   local changes={}
+   if claimed&gt;0 then table.insert(changes,("+%d %s"):format(claimed,claimed==1 and "holding" or "holdings")) end
+   if delta~="" then table.insert(changes,delta.." / turn") end
+   if action=="build" and data.kind=="fortress" then table.insert(changes,buildingBenefit(data.kind)) end
+   if #changes&gt;0 then note(message.."  "..table.concat(changes," · ")) end
+  end
+  if r.ok and movement and tutorialStep==2 then tutorialStep=3 end
+  if r.ok and (movement or action=="attack" or action=="end") then followingArmy(action=="end") end
   if r.ok and action=="end" and tutorialStep&gt;0 then tutorialStep=tutorialStep==3 and 4 or 0 end
   redraw()
   if r.ok then
-   if action=="recruit" or action=="attack" then
+   if action=="recruit" then
+    Audio.cue("recruit")
     for _,event in ipairs(state.events) do
      if event.kind==action then focus(event.tile);break end
     end
    end
-   flash(state.events)
+   if action=="end" then
+    for _,event in ipairs(state.events) do
+     if event.kind=="attack" then Audio.cue("impact");break end
+    end
+    Audio.cue("turn")
+   end
+   flash(state.events,previous,action)
   end
  elseif mode=="pause" and action=="save" and r.ok then
   openPause()
@@ -1493,6 +1651,7 @@ openMenu=function(setup,restoring)
  if not restoring then message="" end
  hover=nil
  mode=setup and "setup" or "menu"
+ Audio.scene("menu")
  backdrop.Enabled=true
  Camera.pause(true)
  resetOverlays()
@@ -1512,12 +1671,14 @@ openMenu=function(setup,restoring)
   seedChanged=function(value) seedText=value end,
   start=function(seed) request("start",{size=size,faction=setupFaction,seed=seed}) end,
   back=function() openMenu(false) end,
+  audio=function() openAudio(false) end,
  })
  keep(bg)
  if message~="" then banner.Text=message end
 end
 local function selectArmy(u)
- pendingBuild=nil;cityTab=nil;cityId=nil;tileId=u.tile;selected=u.id
+ if selected~=u.id and not busy then Audio.cue("select") end
+ pendingBuild=nil;pendingAttack=nil;cityTab=nil;cityId=nil;tileId=u.tile;selected=u.id
  if tutorialStep==1 and u.faction==state.playerFaction then tutorialStep=2 end
 end
 local function countGroup()
@@ -1525,34 +1686,54 @@ local function countGroup()
  for _ in pairs(groupSelection) do count+=1 end
  return count
 end
+local function hasOrder(u)
+ if not u or u.faction~=state.playerFaction then return false end
+ if u.mp&gt;0 and next((B.moveRange(state,u))) then return true end
+ if u.attacked then return false end
+ for _,other in pairs(state.units) do
+  if other.faction~=u.faction and B.distance(state.tiles[u.tile],state.tiles[other.tile])&lt;=C.Units[u.kind].range then return true end
+ end
+ return false
+end
+local function readyArmy(inGroup)
+ local roster=state.unitOrder
+ local start=table.find(roster,selected) or 0
+ for n=1,#roster do
+  local id=roster[(start+n-1)%#roster+1]
+  if (not inGroup or groupSelection[id]) and hasOrder(state.units[id]) then return state.units[id] end
+ end
+end
 local function selectAll()
  table.clear(groupSelection)
  for _,id in ipairs(state.unitOrder) do
   local u=state.units[id]
   if u and u.faction==state.playerFaction then groupSelection[id]=true end
  end
- if not groupSelection[selected] then
+ local u=hasOrder(state.units[selected]) and state.units[selected] or readyArmy(true)
+ if not u then
   for _,id in ipairs(state.unitOrder) do
-   if groupSelection[id] then selectArmy(state.units[id]);focus(tileId);break end
+   if groupSelection[id] then u=state.units[id];break end
   end
  end
+ if u then selectArmy(u);focus(tileId) end
+ note("Group selected. Choose a land tile to advance.")
  redraw()
 end
 local function nextArmy()
- local order=state.unitOrder
- local start=table.find(order,selected) or 0
- for n=1,#order do
-  local u=state.units[order[(start+n-1)%#order+1]]
-  local inGroup=next(groupSelection)==nil or (u and groupSelection[u.id])
-  if inGroup and u and u.faction==state.playerFaction and (u.mp&gt;0 or not u.attacked) then
-   selectArmy(u);focus(u.tile);redraw()
-   return
-  end
+ local u=readyArmy(next(groupSelection)~=nil) or readyArmy(false)
+ if u then selectArmy(u);focus(tileId);redraw()
+ else note("No armies have orders remaining this turn.") end
+end
+followingArmy=function(newTurn)
+ if cityId or not newTurn and hasOrder(state.units[selected]) then return end
+ local u=readyArmy(next(groupSelection)~=nil) or readyArmy(false)
+ if u then
+  if not groupSelection[u.id] then table.clear(groupSelection) end
+  selectArmy(u)
  end
- note("No armies have orders remaining this turn.")
 end
 local function order(name,text,run,enabled,explanation,accent)
- return {name=name,text=text,run=run,enabled=enabled,help=explanation,accent=accent}
+ return {name=name,text=text,run=function() if not busy then run() end end,enabled=enabled,help=explanation,accent=accent}
 end
 
 local function unitPanel(t,u)
@@ -1573,10 +1754,37 @@ local function unitPanel(t,u)
  end
  Atlas.detail(view,{
   name=d.name,asset=C.Civilizations[u.faction].units[u.kind],
-  status=C.Factions[u.faction].name.." · "..(u.attacked and "Attack spent" or "Attack ready"),
+  status=(friendly and "Active order" or "Enemy army").." · "..(not u.attacked and "Attack ready" or u.mp&gt;0 and "Move ready" or "Spent"),
   stats=string.format("HP %d/%d  ·  Move %d\nAtk %d  ·  Def %d  ·  Range %d",u.hp,u.maxHp,u.mp,d.attack,d.defense,d.range),
   hp=u.hp/u.maxHp,color=friendly and S.Teal or S.Danger,
  },actions)
+end
+
+finishAttack=function()
+ if not pendingAttack or not selected then return end
+ local target=pendingAttack
+ pendingAttack=nil
+ request("attack",{unit=selected,target=target})
+end
+finishBuild=function()
+ if not pendingBuild or not cityId then return end
+ local kind=pendingBuild
+ pendingBuild=nil
+ request("build",{city=cityId,kind=kind})
+end
+local function attackPanel(u,target)
+ local r=Combat.calculate(state,u,target)
+ local result=r.defeated and "Routed" or r.retreated and "Will retreat" or r.retreatBlocked and "Retreat blocked" or "Holds position"
+ local modifiers=r.counterBonus&gt;0 and " · Spear bonus" or r.cityDefense+r.terrainDefense&gt;0 and " · Cover" or ""
+ Atlas.detail(view,{
+  name=C.Units[target.kind].name,asset=C.Civilizations[target.faction].units[target.kind],
+  status="ATTACK TARGET · "..C.Factions[target.faction].name,color=attackColor,
+  stats=("%d damage · %d/%d HP left\n%s%s"):format(r.damage,r.hpAfter,target.maxHp,result,modifiers),
+  hp=r.hpAfter/target.maxHp,
+ },{
+  order("ConfirmAttack","Attack",finishAttack,true,"Confirm attack (Enter).",true),
+  order("CancelAttack","Cancel",function() pendingAttack=nil;redraw() end),
+ })
 end
 
 local function showCityTab(tab)
@@ -1587,21 +1795,16 @@ end
 local function cityPanel(c,t)
  local profile=C.Civilizations[c.owner]
  local friendly=c.owner==state.playerFaction
- local asset=c.buildings.fortress and "Palisade" or (profile and (c.capital and profile.capitalArt or profile.city) or "Hamlet")
+ local asset=profile and (c.capital and profile.capitalArt or profile.city) or "Hamlet"
  if pendingBuild then
   local kind=pendingBuild
   local d=C.Buildings[kind]
   local slot=C.ConstructionSlots[kind]
   Atlas.detail(view,{
-   name=d.name,asset=kind=="fortress" and "Palisade" or kind=="farm" and "Farm" or "Lumber",
-   status=c.name.." · "..slot.label,stats=S.costHelp(d.cost).."\nGold marker shows the build slot.",
+   name=d.name,asset=slot.asset,
+   status=c.name.." · "..slot.label,stats=buildingBenefit(kind).."\nCost: "..S.costHelp(d.cost),
   },{
-   order("ConfirmBuild","Build",function()
-    if busy or pendingBuild~=kind then return end
-    pendingBuild=nil
-    request("build",{city=c.id,kind=kind})
-    redraw()
-   end,true,"Confirm construction at the marked slot.",true),
+   order("ConfirmBuild","Build",finishBuild,true,"Confirm construction at the marked slot (Enter).",true),
    order("CancelBuild","Cancel",function() pendingBuild=nil;redraw() end,true,"Close the placement preview."),
   })
   return
@@ -1616,7 +1819,7 @@ local function cityPanel(c,t)
    local allowed,reason=Economy.eligible(state,state.playerFaction,c.id,kind,cityTab)
    local summary
    if building then
-    summary=({farm="+4 food / turn",lumber="+4 timber / turn",fortress="+2 defense"})[kind]
+    summary=buildingBenefit(kind)
    else
     summary=string.format("%d HP · %d ATK · %d range",d.hp,d.attack,d.range)
    end
@@ -1629,10 +1832,10 @@ local function cityPanel(c,t)
      request("recruit",{city=c.id,kind=kind})
     end
    end,allowed,reason or S.costHelp(d.cost)..". "..summary)
-   entry.asset=building and ({farm="Farm",lumber="Lumber",fortress="Palisade"})[kind] or profile.units[kind]
-   entry.cost=S.cost(d.cost)
+   entry.asset=building and C.ConstructionSlots[kind].asset or profile.units[kind]
+   entry.cost=building and c.buildings[kind] and "Built" or S.cost(d.cost)
    entry.summary=summary
-   entry.reason=reason
+   entry.reason=building and c.buildings[kind] and summary or reason
    table.insert(options,entry)
   end
   Atlas.shelf(view,c.name,options,
@@ -1641,9 +1844,9 @@ local function cityPanel(c,t)
    order("CloseShelf","Close",function() showCityTab(nil) end))
   return
  end
- local gold=profile and (c.capital and 6 or 4) or 0
- local food=profile and (4+(c.buildings.farm and 4 or 0)) or 0
- local wood=profile and (3+(c.buildings.lumber and 4 or 0)) or 0
+ local income=Economy.cityIncome(c)
+ local upgrades=0
+ for _,kind in ipairs(C.BuildingOrder) do if c.buildings[kind] then upgrades+=1 end end
  local actions={}
  if friendly then
   table.insert(actions,order("Recruit","Recruit",function() showCityTab("recruit") end))
@@ -1657,7 +1860,8 @@ local function cityPanel(c,t)
  Atlas.detail(view,{
   name=c.name,asset=asset,
   status=(c.capital and "Capital" or "Settlement").." · "..(profile and C.Factions[c.owner].name or "Neutral"),
-  stats=profile and ("%d gold · %d food · %d timber\nDefense +%d"):format(gold,food,wood,Combat.cityDefense(c))
+  stats=profile and ("%d gold · %d food · %d timber / turn\nDefense +%d · %d/%d built"):format(
+   income.gold,income.food,income.wood,Combat.cityDefense(c),upgrades,#C.BuildingOrder)
    or "Move onto this tile to claim it.",
  },actions)
 end
@@ -1671,19 +1875,21 @@ redraw=function()
  for _,t in pairs(state.tiles) do if t.owner==state.playerFaction then holdings+=1 end end
  Atlas.top(view,state,inc,holdings,openPause)
  Atlas.guide(view,tutorialStep,tutorialCopy[tutorialStep],function() tutorialStep=0;redraw() end)
- local blocked=pendingBuild and "Confirm or cancel the construction preview first."
+ local blocked=(pendingAttack or pendingBuild) and "Confirm or cancel the current preview first."
  local groupCount=countGroup()
  Atlas.commands(view,state.turn,{
   order("NextArmy","Next army",nextArmy,not blocked,blocked or "Cycle to an army with orders remaining (Tab)."),
   order("SelectAll",groupCount&gt;0 and ("Clear ("..groupCount..")") or "Select all",function()
    if groupCount&gt;0 then table.clear(groupSelection);redraw() else selectAll() end
-  end,not blocked,blocked or "Group friendly armies. Use Next army to cycle."),
+  end,not blocked,blocked or "Select friendly armies and click a land tile to advance together."),
   order("Focus","Focus",function() focus(tileId) end,tileId~=nil,"Center the camera on the selection (F)."),
   order("EndTurn","End turn",function() request("end") end,not blocked,blocked or "Finish your orders and let the Rus take their turn."),
  })
  local t=tileId and state.tiles[tileId]
  local u=selected and state.units[selected]
- if cityId and state.cities[cityId] then
+ local target=pendingAttack and state.units[pendingAttack]
+ if u and target then attackPanel(u,target)
+ elseif cityId and state.cities[cityId] then
   local c=state.cities[cityId]
   cityPanel(c,state.tiles[c.tile])
  elseif u and t then unitPanel(t,u)
@@ -1699,11 +1905,19 @@ redraw=function()
  end
  Atlas.status(view,message)
  legal,paths={},{}
- if u and u.faction==state.playerFaction and not cityId then legal,paths=B.moveRange(state,u) end
+ if u and u.faction==state.playerFaction and not cityId and not pendingAttack then
+  legal,paths=B.moveRange(state,u)
+  for _,member in ipairs(groupMembers()) do
+   if member~=u then
+    for id,cost in pairs(B.moveRange(state,member)) do legal[id]=legal[id] or cost end
+   end
+  end
+ end
  renderHighlights(hover)
 end
 openGame=function()
  mode="game";Camera.pause(false);clear()
+ Audio.scene("field")
  backdrop.Enabled=false
  view=Atlas.open(gui)
  for _,p in ipairs(view.layers) do keep(p) end
@@ -1713,23 +1927,38 @@ openGame=function()
  task.delay(.35,function() if mode=="game" then renderHighlights() end end)
 end
 openPause=function()
+ if busy then return end
  pendingBuild=nil
+ pendingAttack=nil
  cityTab=nil
  mode="pause";Camera.pause(true);resetOverlays();clear()
+ Audio.scene("pause")
  backdrop.Enabled=true
  local bg
  bg,banner=Front.dialog(gui,"Pause","Paused","Campaign paused",message,{
   {"Resume","Resume campaign",openGame,true},
+  {"Audio","Audio settings",function() openAudio(true) end,true},
+  {"AnimationSpeed","Animation speed · "..animationSpeed,function()
+   animationSpeed=({Normal="Fast",Fast="Instant",Instant="Normal"})[animationSpeed]
+   openPause()
+  end,true},
   {"Save","Save session checkpoint",function() request("save") end,true},
   {"Restore","Restore session checkpoint",function() request("continue") end,save},
   {"MainMenu","Main menu",function() openMenu(false) end,true},
  })
  keep(bg)
 end
+openAudio=function(fromPause)
+ mode="audio"
+ clear()
+ keep(Front.audio(gui,fromPause and openPause or function() openMenu(false) end))
+end
 openResult=function()
  mode="result";Camera.pause(true);resetOverlays();clear()
  backdrop.Enabled=true
  local win=state.result==state.playerFaction
+ Audio.scene("result")
+ Audio.outcome(win)
  local fallen=state.cities[win and state.enemyCapital or state.playerCapital].name
  local heading=(win and "Victory" or "Defeat").." · "..fallen.." falls"
  local stats=string.format("Turn %d  ·  Routed %d  ·  Captured %d  ·  Recruited %d",state.turn,
@@ -1738,11 +1967,19 @@ openResult=function()
  bg,banner=Front.dialog(gui,"Result","Campaign Result",heading,stats,{
   {"Restart","Restart same map",function() request("start",{size=state.size,faction=state.playerFaction,seed=state.seed}) end,true},
   {"NewGame","Return to main menu",function() openMenu(false) end,true},
- })
+ },win and "victory" or "defeat")
  keep(bg)
 end
-local function mapSelect(id,picked,group)
- if pendingBuild then return end
+local function mapSelect(id,picked,group,mouse)
+ if pendingAttack then
+  local target=state.units[pendingAttack]
+  if target and target.tile==id then finishAttack() end
+  return
+ end
+ if pendingBuild then
+  if id==tileId then finishBuild() end
+  return
+ end
  local t=state.tiles[id]
  if not t then return end
  cityTab=nil
@@ -1750,10 +1987,21 @@ local function mapSelect(id,picked,group)
  if u and u.faction==state.playerFaction and not cityId and id~=u.tile then
   local target=t.unit and state.units[t.unit]
   if attackTarget(u,t) and group~="Settlements" then
-   request("attack",{unit=u.id,target=target.id});return
-  elseif legal[id] and group~="Settlements" then request("move",{unit=u.id,tile=id});return end
+   pendingAttack=target.id
+   if mouse and hover==id then finishAttack() else redraw() end
+   return
+  elseif group~="Settlements" and groupGoal(t) then
+   local members=groupMembers()
+   if #members&gt;1 then
+    local ids={}
+    for _,member in ipairs(members) do table.insert(ids,member.id) end
+    request("moveGroup",{units=ids,tile=id})
+    return
+   elseif legal[id] then request("move",{unit=u.id,tile=id});return end
+  end
  end
  if group=="Armies" and state.units[picked] then
+  if not groupSelection[picked] then table.clear(groupSelection) end
   selectArmy(state.units[picked])
  elseif group=="Settlements" and t.city then
   tileId=id;cityId=t.city;selected=nil
@@ -1769,16 +2017,20 @@ end
 UIS.InputBegan:Connect(function(inp,processed)
  if UIS:GetFocusedTextBox() then return end
  if (inp.KeyCode==Enum.KeyCode.Escape or inp.KeyCode==Enum.KeyCode.P) and not busy then
-  if pendingBuild then pendingBuild=nil;redraw();return end
+  if pendingBuild or pendingAttack then pendingBuild=nil;pendingAttack=nil;redraw();return end
   if mode=="game" then openPause() elseif mode=="pause" then openGame() end
   return
  end
  if processed or mode~="game" or busy or not state then return end
- if inp.KeyCode==Enum.KeyCode.Tab and not pendingBuild then nextArmy();return end
+ if inp.KeyCode==Enum.KeyCode.Tab and not pendingBuild and not pendingAttack then nextArmy();return end
  if inp.KeyCode==Enum.KeyCode.F then focus(tileId);return end
+ if inp.KeyCode==Enum.KeyCode.Return then
+  if pendingBuild then finishBuild() elseif pendingAttack then finishAttack() end
+  return
+ end
  if inp.UserInputType==Enum.UserInputType.MouseButton1 then
   local id,picked,group=worldTile()
-  if id then mapSelect(id,picked,group) end
+  if id then mapSelect(id,picked,group,true) end
  end
 end)
 UIS.TouchTap:Connect(function(points,processed)
@@ -1789,7 +2041,7 @@ end)
 local elapsed=0
 local hoverCursor,hoverCamera
 Run.Heartbeat:Connect(function(dt)
- if mode~="game" or pendingBuild or not UIS.MouseEnabled then return end
+ if mode~="game" or pendingBuild or pendingAttack or busy or not UIS.MouseEnabled then return end
  elapsed+=dt
  if elapsed&lt;.09 then return end
  elapsed=0
@@ -1801,11 +2053,12 @@ Run.Heartbeat:Connect(function(dt)
  if id~=hover then
   local old=hover
   hover=id
-  if legal[old] or legal[id] or attackTiles[old] or attackTiles[id] then renderHover(id) end
+  if next(groupSelection) or legal[old] or legal[id] or attackTiles[old] or attackTiles[id] then renderHover(id) end
  end
 end)
 Camera.start()
 Scenery.start()
+Audio.init()
 local layoutMode
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
  if mode=="game" then
@@ -1817,9 +2070,246 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 end)
 request("status")
 openMenu(false)
+</ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_CampaignAudio"><Properties><string name="Name">CampaignAudio</string><ProtectedString name="Source">local ContentProvider=game:GetService("ContentProvider")
+local SoundService=game:GetService("SoundService")
+local Tween=game:GetService("TweenService")
+
+local Audio={}
+local sounds={}
+local mix={}
+local last={}
+local fieldPriority=0
+local fieldUntil=0
+local scene
+local sceneTween={}
+local resultSequence=0
+
+local library={
+ Music="rbxassetid://1845938388",
+ Wind="rbxassetid://2306939610",
+ Click="rbxasset://sounds/volume_slider.ogg",
+ Steps="rbxasset://sounds/action_footsteps_plastic.mp3",
+ Thud="rbxasset://sounds/action_jump_land.mp3",
+ Blade="rbxassetid://12222216",
+ Bow="rbxassetid://134012322",
+}
+
+-- Shared sources are reused with short playback ranges and distinct tuning.
+local cues={
+ ui={asset="Click",voice="Interface",rate=1.35,volume=.18,length=.13,gap=.085},
+ select={asset="Click",voice="Field",rate=.87,volume=.26,length=.22,priority=1,gap=.12},
+ move={asset="Steps",voice="Field",rate=.94,volume=.18,length=.46,priority=2,gap=.19},
+ march={asset="Steps",voice="Field",rate=.75,volume=.23,length=.60,priority=2,gap=.22},
+ bow={asset="Bow",voice="Field",rate=1.15,volume=.28,length=.19,priority=3,gap=.16},
+ impact={asset="Blade",voice="Field",rate=.84,volume=.25,length=.30,priority=4,gap=.18},
+ recruit={asset="Click",voice="Field",rate=1.47,volume=.34,length=.52,priority=3,gap=.25},
+ build={asset="Thud",voice="Field",rate=.64,volume=.32,length=.26,priority=3,gap=.23},
+ claim={asset="Click",voice="Field",rate=1.12,volume=.37,length=.56,priority=3,gap=.21},
+ turn={asset="Click",voice="Signal",rate=.69,volume=.31,length=.42,gap=.25},
+}
+
+local function newSound(name,bus)
+ local sound=Instance.new("Sound")
+ sound.Name=name
+ sound.Volume=0
+ sound.SoundGroup=mix[bus].group
+ sound.Parent=sounds.root
+ sounds[name]=sound
+ return sound
+end
+
+function Audio.init()
+ local root=Instance.new("Folder")
+ root.Name="HordeAudio"
+ root.Parent=SoundService
+ sounds.root=root
+ for name,volume in pairs({Music=.42,Effects=.68}) do
+  local group=Instance.new("SoundGroup")
+  group.Name="Horde"..name
+  group.Volume=volume
+  group.Parent=SoundService
+  mix[name]={group=group,level=volume,muted=false}
+ end
+ for _,name in ipairs({"Interface","Field","Signal"}) do newSound(name,"Effects") end
+ for name,bus in pairs({Music="Music",Wind="Effects"}) do
+  local sound=newSound(name,bus)
+  sound.SoundId=library[name]
+  sound.Looped=true
+  if name=="Wind" then sound.PlaybackSpeed=.83 end
+  sound:Play()
+ end
+ task.spawn(function()
+  local ids={}
+  for _,id in pairs(library) do table.insert(ids,id) end
+  local ok,reason=pcall(function() ContentProvider:PreloadAsync(ids) end)
+  if not ok then warn("[HORDE] Audio preload: "..tostring(reason)) end
+ end)
+end
+
+function Audio.level(bus)
+ return mix[bus].level,mix[bus].muted
+end
+function Audio.adjust(bus,step)
+ local channel=mix[bus]
+ channel.level=math.clamp(math.round((channel.level+step)*100)/100,0,1)
+ channel.group.Volume=channel.muted and 0 or channel.level
+end
+function Audio.mute(bus)
+ local channel=mix[bus]
+ channel.muted=not channel.muted
+ channel.group.Volume=channel.muted and 0 or channel.level
+end
+function Audio.scene(nextScene)
+ if scene==nextScene then return end
+ scene=nextScene
+ local levels=({menu={.21,.08},field={.29,.16},pause={.19,.08},result={.07,.04}})[scene]
+ for i,name in ipairs({"Music","Wind"}) do
+  if sceneTween[name] then sceneTween[name]:Cancel() end
+  local fade=Tween:Create(sounds[name],TweenInfo.new(.55),{Volume=levels[i]})
+  sceneTween[name]=fade
+  fade:Play()
+ end
+ if scene~="result" then resultSequence+=1 end
+end
+
+local function play(voice,asset,rate,volume,length)
+ local sound=sounds[voice]
+ sound:Stop()
+ sound.SoundId=library[asset]
+ sound.PlaybackRegionsEnabled=true
+ sound.PlaybackRegion=NumberRange.new(0,length)
+ sound.PlaybackSpeed=rate
+ sound.Volume=volume
+ sound:Play()
+end
+
+function Audio.cue(kind)
+ if not sounds.root or mix.Effects.group.Volume==0 then return end
+ local cue=cues[kind]
+ local now=os.clock()
+ if now-(last[kind] or -10)&lt;cue.gap then return end
+ if cue.voice=="Field" then
+  if now&lt;fieldUntil and cue.priority&lt;fieldPriority then return end
+  fieldPriority=cue.priority
+  fieldUntil=now+cue.length/cue.rate
+ end
+ last[kind]=now
+ play(cue.voice,cue.asset,cue.rate,cue.volume,cue.length)
+end
+
+function Audio.outcome(win)
+ resultSequence+=1
+ local token=resultSequence
+ sounds.Field:Stop()
+ local phrase=win and {1,1.26,1.5,2} or {.98,.82,.65}
+ for index,pitch in ipairs(phrase) do
+  task.delay((index-1)*(win and .15 or .21),function()
+   if resultSequence~=token or mix.Effects.group.Volume==0 then return end
+   local length=index==#phrase and .56 or .19
+   play("Signal","Click",pitch,.31,length)
+  end)
+ end
+end
+return Audio
+</ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_FeatureScenes"><Properties><string name="Name">FeatureScenes</string><ProtectedString name="Source">-- Generated by compose_visuals.py in Blender.
+return {
+ title={
+  {"Meadow",-4.150,-0.400,2.400,1.000,0.00},
+  {"Steppe",4.150,-0.400,2.400,1.000,0.00},
+  {"HillGround",-8.300,-0.400,-4.800,1.000,0.00},
+  {"Meadow",0.000,-0.400,-4.800,1.000,0.00},
+  {"River",8.300,-0.500,-4.800,1.000,0.00},
+  {"HillGround",4.150,-0.400,-12.000,1.000,0.00},
+  {"Sarai",-1.450,0.100,-2.850,1.060,16.00},
+  {"Ger",-3.400,0.130,-4.150,0.540,-8.00},
+  {"HorseArcher",2.250,0.080,1.500,1.340,-58.00},
+  {"Bridge",7.550,-0.200,-4.800,0.860,0.00},
+  {"Glints",8.750,-0.040,-5.150,0.800,0.00},
+  {"Grove1",-8.000,0.080,-4.900,1.050,18.00},
+  {"Grove2",2.800,0.100,-10.700,0.980,-20.00},
+  {"Hills",6.400,0.110,-12.700,0.980,5.00},
+ },
+ victory={
+  {"Meadow",-4.150,-0.400,2.400,1.000,0.00},
+  {"Steppe",4.150,-0.400,2.400,1.000,0.00},
+  {"HillGround",-8.300,-0.400,-4.800,1.000,0.00},
+  {"Meadow",0.000,-0.400,-4.800,1.000,0.00},
+  {"River",8.300,-0.500,-4.800,1.000,0.00},
+  {"RusHall",-0.800,0.080,-3.050,1.130,15.00},
+  {"HorseArcher",1.300,0.080,0.850,1.230,-62.00},
+  {"Grove1",-6.300,0.080,-4.400,1.160,12.00},
+ },
+ defeat={
+  {"Meadow",-4.150,-0.400,2.400,1.000,0.00},
+  {"Steppe",4.150,-0.400,2.400,1.000,0.00},
+  {"HillGround",-8.300,-0.400,-4.800,1.000,0.00},
+  {"Meadow",0.000,-0.400,-4.800,1.000,0.00},
+  {"River",8.300,-0.500,-4.800,1.000,0.00},
+  {"Sarai",-0.850,0.080,-3.050,1.150,16.00},
+  {"RusRetainer",1.450,0.080,1.050,1.250,150.00},
+  {"Grove1",-6.300,0.080,-4.400,1.020,12.00},
+ },
+}
+</ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_FeatureStage"><Properties><string name="Name">FeatureStage</string><ProtectedString name="Source">local Tween=game:GetService("TweenService")
+local storage=game:GetService("ReplicatedStorage")
+local C=require(storage.HordeShared.Config)
+local Layout=require(script.Parent.FeatureScenes)
+local Stage={}
+
+function Stage.mount(parent,scene)
+ local view=Instance.new("ViewportFrame")
+ view.Name="AnimatedScene"
+ view.Size=UDim2.fromScale(1,1)
+ view.BackgroundTransparency=1
+ view.ImageTransparency=.66
+ view.Ambient=scene=="defeat" and Color3.fromHex("9DA7B0") or Color3.fromHex("C4BFAC")
+ view.LightColor=scene=="defeat" and Color3.fromHex("CFB8A1") or Color3.fromHex("FFF1C9")
+ view.LightDirection=Vector3.new(-1,-1,-.6)
+ view.Parent=parent
+ local world=Instance.new("WorldModel")
+ world.Name="Miniatures"
+ world.Parent=view
+ for _,row in ipairs(Layout[scene]) do
+  local name,x,y,z,scale,yaw=table.unpack(row)
+  local original=storage.FrontierStage:FindFirstChild(name) or storage.FrontierPortraits:FindFirstChild(name)
+  local mesh=original:Clone()
+  mesh.Size*=scale
+  if name=="HorseArcher" then mesh.Size*=C.Art.unitShape.archer end
+  if name=="River" then mesh.Color=Color3.fromHex("9CBFC0") end
+  local ground=name=="Meadow" or name=="Steppe" or name=="HillGround" or name=="River"
+  mesh.CFrame=CFrame.new(x,y+(ground and -1 or 1)*mesh.Size.Y*.5,z)*CFrame.Angles(0,math.rad(yaw),0)
+  mesh.Anchored=true
+  mesh.Parent=world
+ end
+ local camera=Instance.new("Camera")
+ camera.FieldOfView=35
+ camera.Parent=view
+ view.CurrentCamera=camera
+ local sweep
+ local function compose()
+  if sweep then sweep:Cancel() end
+  local aspect=view.AbsoluteSize.X/math.max(view.AbsoluteSize.Y,1)
+  local pull=math.clamp(.72/math.max(aspect,.4),1,1.52)
+  local target=Vector3.new(.25,-.30,-2.6)
+  local start=Vector3.new(11,10,16)*pull
+  local finish=Vector3.new(8,11,17)*pull
+  camera.CFrame=CFrame.lookAt(target+start,target)
+  sweep=Tween:Create(camera,TweenInfo.new(12,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),
+   {CFrame=CFrame.lookAt(target+finish,target)})
+  sweep:Play()
+ end
+ view:GetPropertyChangedSignal("AbsoluteSize"):Connect(compose)
+ view.Destroying:Connect(function() if sweep then sweep:Cancel() end end)
+ compose()
+ Tween:Create(view,TweenInfo.new(.33),{ImageTransparency=0}):Play()
+ return view
+end
+return Stage
 </ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_FrontEndUI"><Properties><string name="Name">FrontEndUI</string><ProtectedString name="Source">local C=require(game.ReplicatedStorage.HordeShared.Config)
 local S=require(script.Parent.UISkin)
+local Audio=require(script.Parent.CampaignAudio)
 local Portrait=require(script.Parent.Portrait)
+local Stage=require(script.Parent.FeatureStage)
 local Front={}
 local BOLD=Enum.Font.GothamBold
 
@@ -1837,6 +2327,25 @@ function Front.background(gui,name)
  gradient.Rotation=22
  gradient.Parent=bg
  return bg
+end
+local function stagePanel(parent,scene,size,position)
+ local art=S.frame(parent,"Eastern Frontier",size,position,Color3.new(1,1,1))
+ art.ClipsDescendants=true
+ S.round(art,10)
+ S.stroke(art,scene=="defeat" and S.Danger or S.Gold,.64)
+ local gradient=Instance.new("UIGradient")
+ gradient.Color=scene=="defeat" and ColorSequence.new(Color3.fromHex("664D47"),Color3.fromHex("273439"))
+  or ColorSequence.new(Color3.fromHex("728477"),Color3.fromHex("C39763"))
+ gradient.Rotation=84
+ gradient.Parent=art
+ local sun=S.frame(art,"Horizon light",UDim2.fromScale(.27,.27),UDim2.fromScale(.56,.16),
+  scene=="defeat" and Color3.fromHex("D19B82") or Color3.fromHex("FBDDA6"))
+ sun.BackgroundTransparency=.20
+ S.round(sun,100)
+ local disc=Instance.new("UIAspectRatioConstraint")
+ disc.Parent=sun
+ Stage.mount(art,scene)
+ return art
 end
 function Front.panel(bg,name,w,h)
  local p=S.frame(bg,name,UDim2.new(1,-22,1,-18),UDim2.fromScale(.5,.5),S.Panel)
@@ -1875,21 +2384,10 @@ function Front.menu(gui,options)
  local p=Front.panel(bg,"Campaign Setup",setup and 720 or 780,setup and (options.skirmish and 475 or 330) or 455)
  local narrow=gui.AbsoluteSize.X&lt;550
  if not setup then
-  local art=S.frame(p,"Eastern Frontier",UDim2.new(narrow and .43 or .52,-12,1,-22),
-   UDim2.new(narrow and .57 or .48,0,0,11),Color3.fromHex("333D2D"))
-  S.round(art,11)
-  local light=Instance.new("UIGradient")
-  light.Color=ColorSequence.new(Color3.fromHex("A9AD7A"),Color3.fromHex("444838"))
-  light.Rotation=92
-  light.Parent=art
-  local crest=S.frame(art,"Medallion",UDim2.fromScale(.86,.65),UDim2.fromScale(.07,.15),Color3.fromHex("222F28"))
-  S.round(crest,100)
-  S.stroke(crest,S.Gold,.70)
-  Portrait.show(art,"Steppe Archer","HorseArcher",UDim2.fromScale(1.04,.83),UDim2.fromScale(-.02,.05),"◆",true)
-  local legend=label(art,"Caption","MONGOL HORSE ARCHER",UDim2.new(1,-9,.15,0),UDim2.fromScale(0,.85),10,S.Gold,BOLD)
-  legend.TextXAlignment=Enum.TextXAlignment.Center
-  local body=compact and textScroller(p,"MenuContent",6,252) or p
-  local left=narrow and .57 or .48
+  stagePanel(p,"title",UDim2.new(narrow and .47 or .54,-12,1,-22),
+   UDim2.new(narrow and .53 or .46,0,0,11))
+  local body=compact and textScroller(p,"MenuContent",6,307) or p
+  local left=narrow and .53 or .46
   local top=compact and 15 or 29
   local actions=compact and 138 or 229
   local brand=label(body,"Brand","HORDE",UDim2.new(left,-29,0,compact and 42 or 66),UDim2.fromOffset(15,top+13),49,S.Text,Enum.Font.Garamond)
@@ -1903,6 +2401,7 @@ function Front.menu(gui,options)
   S.button(body,"Continue","Continue checkpoint",UDim2.new(left,-30,0,38),UDim2.fromOffset(15,actions+46),options.continue,options.save)
   local msg=options.save and "Resume your checkpoint in this server session." or "No checkpoint saved in this server session."
   local banner=label(body,"Message",msg,UDim2.new(left,-30,0,34),UDim2.fromOffset(15,actions+88),11,S.Muted)
+  S.button(body,"Audio","Audio settings",UDim2.new(left,-30,0,36),UDim2.fromOffset(15,actions+126),options.audio)
   return bg,banner
  end
  local row=compact and 65 or 75
@@ -1959,19 +2458,56 @@ function Front.menu(gui,options)
  return bg,banner
 end
 
-function Front.dialog(gui,name,panelName,heading,copy,actions)
+function Front.dialog(gui,name,panelName,heading,copy,actions,scene)
  local bg=Front.background(gui,name)
- local p=Front.panel(bg,panelName,432,330)
+ local p=Front.panel(bg,panelName,scene and 720 or 432,scene and 375 or 330)
  local body=textScroller(p,"Content",5,100+#actions*47+4)
- label(body,"Title",heading,UDim2.new(1,-30,0,35),UDim2.fromOffset(15,8),26,S.Text,Enum.Font.Garamond)
- local info=label(body,"Message",copy,UDim2.new(1,-30,0,49),UDim2.fromOffset(15,47),13,S.Muted)
+ if scene then
+  body.Size=UDim2.new(.55,-6,1,-5)
+  stagePanel(p,scene,UDim2.new(.45,-10,1,-20),UDim2.new(.55,0,0,10))
+ end
+ label(body,"Title",heading,UDim2.new(1,-30,0,39),UDim2.fromOffset(15,8),scene and 23 or 26,
+  scene=="defeat" and S.Danger or scene=="victory" and S.Gold or S.Text,Enum.Font.Garamond)
+ local info=label(body,"Message",copy,UDim2.new(1,-30,0,49),UDim2.fromOffset(15,47),12,S.Muted)
  for i,action in ipairs(actions) do
   S.button(body,action[1],action[2],UDim2.new(1,-30,0,40),UDim2.fromOffset(15,98+(i-1)*47),action[3],action[4],i==1)
  end
  return bg,info
 end
+function Front.audio(gui,onBack)
+ local bg=Front.background(gui,"AudioSettings")
+ local p=Front.panel(bg,"Mixer",420,284)
+ local body=textScroller(p,"Content",6,266)
+ label(body,"Title","Audio settings",UDim2.new(1,-30,0,35),UDim2.fromOffset(15,8),26,S.Text,Enum.Font.Garamond)
+ for i,bus in ipairs({"Music","Effects"}) do
+  local name=bus=="Music" and "Music" or "Effects and ambience"
+  local y=50+(i-1)*78
+  local level=label(body,bus,name,UDim2.new(1,-32,0,23),UDim2.fromOffset(15,y),13,S.Text,BOLD)
+  local mute
+  local function refresh()
+   local volume,muted=Audio.level(bus)
+   level.Text=("%s  ·  %d%%"):format(name,math.round(volume*100))
+   mute.Text=muted and "Unmute" or "Mute"
+  end
+  for j,step in ipairs({-.1,.1}) do
+   S.button(body,bus..(j==1 and "Down" or "Up"),j==1 and "− 10%" or "+ 10%",
+    UDim2.new(.22,-6,0,33),UDim2.new((j-1)*.22,15,0,y+27),function()
+    Audio.adjust(bus,step)
+    refresh()
+   end)
+  end
+  mute=S.button(body,bus.."Mute","Mute",UDim2.new(.56,-22,0,33),UDim2.new(.44,15,0,y+27),function()
+   Audio.mute(bus)
+   refresh()
+  end)
+  refresh()
+ end
+ S.button(body,"Back","Back",UDim2.new(1,-32,0,36),UDim2.fromOffset(15,220),onBack,true,true)
+ return bg
+end
 return Front
 </ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_Portrait"><Properties><string name="Name">Portrait</string><ProtectedString name="Source">local S=require(script.Parent.UISkin)
+local C=require(game.ReplicatedStorage.HordeShared.Config)
 local Portrait={}
 local assets=game.ReplicatedStorage:FindFirstChild("FrontierPortraits")
 
@@ -1996,6 +2532,13 @@ function Portrait.show(parent,name,asset,size,position,mark,showcase)
  end
  local model=source:Clone()
  model.Anchored=true
+ for _,profile in pairs(C.Civilizations) do
+  local shape
+  for kind,key in pairs(profile.units) do
+   if key==asset then shape=C.Art.unitShape[kind];break end
+  end
+  if shape then model.Size*=shape;break end
+ end
  model.CFrame=CFrame.Angles(0,math.rad(22),0)
  model.Parent=view
  local camera=Instance.new("Camera")
@@ -2050,10 +2593,10 @@ function Scenery.start()
    table.insert(entries,{name=name,position=base+offset,yaw=yaw,scale=scale})
   end
   if terrain=="Water" then
-   entry("Glints",V(0,.015,0),index*.67,.82)
-   if index%3==0 then entry("Reeds",V(2.5,.02,-1),0,.8) end
-  elseif (terrain=="Steppe" or terrain=="Plains") and index&lt;4 then
-   entry("Grass",V(2.25,0,-1.55),index*.73,.8)
+   entry("Glints",V(0,.015,0),index%3*.26,.82+index*.025)
+   if index%3==0 then entry("Reeds",V(2.5,.02,-1),index*.24,.80) end
+  elseif (terrain=="Steppe" or terrain=="Plains") and index&lt;6 then
+   entry("Grass",V(2.2-index*.12,0,-1.65+index*.20),index*.73,.62+index*.064)
   end
   if #entries&gt;0 then records[tile]=entries;dirty=true end
  end
@@ -2125,6 +2668,7 @@ end
 return Scenery
 </ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_UISkin"><Properties><string name="Name">UISkin</string><ProtectedString name="Source">local C=require(game.ReplicatedStorage.HordeShared.Config)
 local Tween=game:GetService("TweenService")
+local Audio=require(script.Parent.CampaignAudio)
 local S={}
 S.Text=Color3.fromHex("FFF1D8")
 S.Gold=Color3.fromHex("F1CA78")
@@ -2172,7 +2716,10 @@ function S.button(p,n,text,size,pos,callback,enabled,accent)
  t.BorderSizePixel=0;t.Parent=p;S.round(t,8)
  S.stroke(t,accent and S.Gold or S.Line,.36)
  if active then
-  t.Activated:Connect(callback)
+  t.Activated:Connect(function()
+   Audio.cue("ui")
+   callback()
+  end)
   local transition
   local function tint(amount)
    if transition then transition:Cancel() end
@@ -2197,14 +2744,15 @@ function S.resourceIcon(parent,key,position)
   S.round(f,1)
  end
  if key=="gold" then
-  shape(3,2,7,7,45)
+  shape(3,2,8,8,45)
  elseif key=="food" then
-  shape(5,1,2,10,17)
-  shape(3,2,3,5,-32)
-  shape(7,3,3,4,38)
+  shape(5,1,2,10,11)
+  shape(3,2,3,5,-38)
+  shape(7,3,3,4,42)
+  shape(2,6,3,4,-32)
  else
-  shape(2,2,9,3,-8)
-  shape(1,7,9,3,-8)
+  shape(3,2,8,3,-18)
+  shape(1,7,9,3,-18)
  end
 end
 function S.cost(cost)
@@ -5337,7 +5885,1267 @@ return S
 						<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
 						</Properties>
 				</Item>
-			</Item><Item class="Folder" referent="CP3_HordeShared"><Properties><string name="Name">HordeShared</string></Properties><Item class="ModuleScript" referent="CP3_Board"><Properties><string name="Name">Board</string><ProtectedString name="Source">local C=require(game.ReplicatedStorage.HordeShared.Config)
+			</Item><Item class="Folder" referent="CP3_FrontierStage"><Properties><string name="Name">FrontierStage</string></Properties><Item class="MeshPart" referent="CP3_Portrait_Meadow_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>7.70762634</X>
+								<Y>1.70000005</Y>
+								<Z>8.89999962</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://101481790129414</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">arBiFUd1Hqo6iaqUGZ2mDA==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>-2.40421485e-07</X>
+								<Y>0.0130673675</Y>
+								<Z>2.35751774e-08</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>355.981079</X>
+								<Y>672.2276</Y>
+								<Z>355.98111</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-7.2525367e-08</X>
+								<Y>-1.41799601e-05</Y>
+								<Z>-8.18806598e-07</Z>
+							</Vector3>
+							<float name="UnscaledVolume">84.3538513</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>7.70762634</X>
+								<Y>1.70000005</Y>
+								<Z>8.89999962</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Meadow</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_Steppe_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>7.70762634</X>
+								<Y>1.80999994</Y>
+								<Z>8.89999962</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://132565969651818</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">MwOhOcDJ93LZXGqC2DjS1Q==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>1.70694126e-08</X>
+								<Y>0.0135136647</Y>
+								<Z>4.22626101e-07</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>383.069092</X>
+								<Y>718.090942</Y>
+								<Z>383.069122</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-8.45794403e-08</X>
+								<Y>2.89508603e-06</Y>
+								<Z>-2.60057988e-07</Z>
+							</Vector3>
+							<float name="UnscaledVolume">89.9624557</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>7.70762634</X>
+								<Y>1.80999994</Y>
+								<Z>8.89999962</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Steppe</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_HillGround_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>7.70762682</X>
+								<Y>2.06999993</Y>
+								<Z>8.90000057</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://96935928632555</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">yaSE6iHBPO/2HB56CREOdQ==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>-4.05863602e-07</X>
+								<Y>0.0144473696</Y>
+								<Z>4.29722675e-08</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>449.323853</X>
+								<Y>826.4953</Y>
+								<Z>449.323853</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-1.12100871e-08</X>
+								<Y>-1.43174966e-05</Y>
+								<Z>-7.53576433e-06</Z>
+							</Vector3>
+							<float name="UnscaledVolume">103.219162</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>7.70762682</X>
+								<Y>2.06999993</Y>
+								<Z>8.90000057</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">HillGround</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_River_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>7.70762634</X>
+								<Y>1.19300008</Y>
+								<Z>8.89999962</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://119995706968989</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">tErW3WFgxy1vz2vpluTc1A==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>-0.0043878234</X>
+								<Y>0.0304388739</Y>
+								<Z>-0.00123184023</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>244.751556</X>
+								<Y>468.269775</Y>
+								<Z>238.216202</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>0.123676226</X>
+								<Y>-0.548862696</Y>
+								<Z>0.0347187407</Z>
+							</Vector3>
+							<float name="UnscaledVolume">61.2289429</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">false</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>7.70762634</X>
+								<Y>1.19300008</Y>
+								<Z>8.89999962</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">River</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_Grove1_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>2.98432827</X>
+								<Y>1.94474423</Y>
+								<Z>2.35248661</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://121013152185840</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">cfNoseG6BhsL7jsu5AAMJA==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>0.117191546</X>
+								<Y>-0.314554185</Y>
+								<Z>-0.0358225517</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>0.458639205</X>
+								<Y>1.1949923</Y>
+								<Z>1.00928259</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-0.103683472</X>
+								<Y>0.154198751</Y>
+								<Z>-0.0192752033</Z>
+							</Vector3>
+							<float name="UnscaledVolume">1.31669676</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>2.98432827</X>
+								<Y>1.94474423</Y>
+								<Z>2.35248661</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Grove1</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_Grove2_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>3.81676292</X>
+								<Y>2.72558403</Y>
+								<Z>3.01599598</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://80176200903414</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">KtKfo9W8ntuA++et5jkpEg==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>0.345757455</X>
+								<Y>-0.400370091</Y>
+								<Z>-0.154453382</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>2.24476671</X>
+								<Y>4.93720579</Y>
+								<Z>4.22967577</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-0.626722991</X>
+								<Y>0.765934169</Y>
+								<Z>0.0431009978</Z>
+							</Vector3>
+							<float name="UnscaledVolume">3.62704897</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>3.81676292</X>
+								<Y>2.72558403</Y>
+								<Z>3.01599598</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Grove2</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_Hills_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>3.37086487</X>
+								<Y>0.837494433</Y>
+								<Z>3.31216335</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://110007987975111</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">4BdFl/1geyuBLKhPdRlAZA==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>0.0566493161</X>
+								<Y>-0.0972175747</Y>
+								<Z>0.119070329</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>2.06777811</X>
+								<Y>3.90296769</Y>
+								<Z>2.15806317</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-0.012114618</X>
+								<Y>-0.112443186</Y>
+								<Z>0.00386649696</Z>
+							</Vector3>
+							<float name="UnscaledVolume">4.46128511</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>3.37086487</X>
+								<Y>0.837494433</Y>
+								<Z>3.31216335</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Hills</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_Glints_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>3.67157221</X>
+								<Y>0.00100001693</Y>
+								<Z>2.9137907</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://114556943869309</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">Av5ppL5h4tBrs4t2O3ZQZg==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>0.217649698</X>
+								<Y>-0.000227947923</Y>
+								<Z>-0.0479678251</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>0.0120155672</X>
+								<Y>0.0277423784</Y>
+								<Z>0.0157323964</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>7.2310354e-07</X>
+								<Y>-0.0112672485</Y>
+								<Z>-3.49594217e-07</Z>
+							</Vector3>
+							<float name="UnscaledVolume">0.0133989966</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">false</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">false</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>3.67157221</X>
+								<Y>0.00100001693</Y>
+								<Z>2.9137907</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Glints</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				<Item class="MeshPart" referent="CP3_Portrait_Bridge_0">
+						<Properties>
+							<bool name="DoubleSided">false</bool>
+							<bool name="HasJointOffset">false</bool>
+							<bool name="HasSkinnedMesh">false</bool>
+							<Vector3 name="InitialSize">
+								<X>7.70628548</X>
+								<Y>0.994400024</Y>
+								<Z>2.35530519</Z>
+							</Vector3>
+							<Vector3 name="JointOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Content name="MeshContent">
+								<uri>rbxassetid://95228859579680</uri>
+							</Content>
+							<BinaryString name="PhysicsData" />
+							<token name="RenderFidelity">0</token>
+							<Content name="TextureContent">
+								<null />
+							</Content>
+							<int name="VertexCount">0</int>
+							<SharedString name="AeroMeshData">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							<token name="FluidFidelityInternal">0</token>
+							<bool name="InertiaMigrated">false</bool>
+							<SharedString name="PhysicalConfigData">RUOi0Usa46tITczcwdXzYA==</SharedString>
+							<Vector3 name="UnscaledCofm">
+								<X>2.24745933e-09</X>
+								<Y>-0.0698608458</Y>
+								<Z>-6.2089569e-08</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaDiags">
+								<X>2.09994364</X>
+								<Y>19.8843613</Y>
+								<Z>17.961853</Z>
+							</Vector3>
+							<Vector3 name="UnscaledVolInertiaOffDiags">
+								<X>-6.95303441e-08</X>
+								<Y>1.80863958e-06</Y>
+								<Z>-6.15524742e-09</Z>
+							</Vector3>
+							<float name="UnscaledVolume">3.63098931</float>
+							<bool name="Anchored">true</bool>
+							<bool name="AudioCanCollide">true</bool>
+							<float name="BackParamA">-0.5</float>
+							<float name="BackParamB">0.5</float>
+							<token name="BackSurface">0</token>
+							<token name="BackSurfaceInput">0</token>
+							<float name="BottomParamA">-0.5</float>
+							<float name="BottomParamB">0.5</float>
+							<token name="BottomSurface">0</token>
+							<token name="BottomSurfaceInput">0</token>
+							<CoordinateFrame name="CFrame">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<bool name="CanCollide">false</bool>
+							<bool name="CanQuery">true</bool>
+							<bool name="CanTouch">false</bool>
+							<bool name="CastShadow">true</bool>
+							<string name="CollisionGroup">Default</string>
+							<int name="CollisionGroupId">0</int>
+							<Color3uint8 name="Color3uint8">4294967295</Color3uint8>
+							<PhysicalProperties name="CustomPhysicalProperties">
+								<CustomPhysics>false</CustomPhysics>
+							</PhysicalProperties>
+							<bool name="EnableFluidForces">true</bool>
+							<float name="FrontParamA">-0.5</float>
+							<float name="FrontParamB">0.5</float>
+							<token name="FrontSurface">0</token>
+							<token name="FrontSurfaceInput">0</token>
+							<float name="LeftParamA">-0.5</float>
+							<float name="LeftParamB">0.5</float>
+							<token name="LeftSurface">0</token>
+							<token name="LeftSurfaceInput">0</token>
+							<bool name="Locked">false</bool>
+							<bool name="Massless">false</bool>
+							<token name="Material">256</token>
+							<string name="MaterialVariantSerialized" />
+							<CoordinateFrame name="PivotOffset">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+								<R00>1</R00>
+								<R01>0</R01>
+								<R02>0</R02>
+								<R10>0</R10>
+								<R11>1</R11>
+								<R12>0</R12>
+								<R20>0</R20>
+								<R21>0</R21>
+								<R22>1</R22>
+							</CoordinateFrame>
+							<float name="Reflectance">0</float>
+							<float name="RightParamA">-0.5</float>
+							<float name="RightParamB">0.5</float>
+							<token name="RightSurface">0</token>
+							<token name="RightSurfaceInput">0</token>
+							<int name="RootPriority">0</int>
+							<Vector3 name="RotVelocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<float name="TopParamA">-0.5</float>
+							<float name="TopParamB">0.5</float>
+							<token name="TopSurface">0</token>
+							<token name="TopSurfaceInput">0</token>
+							<float name="Transparency">0</float>
+							<Vector3 name="Velocity">
+								<X>0</X>
+								<Y>0</Y>
+								<Z>0</Z>
+							</Vector3>
+							<Vector3 name="size">
+								<X>7.70628548</X>
+								<Y>0.994400024</Y>
+								<Z>2.35530519</Z>
+							</Vector3>
+							<BinaryString name="AttributesSerialize" />
+							<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>
+							<bool name="DefinesCapabilities">false</bool>
+							<string name="Name">Bridge</string>
+							<BinaryString name="SerializedOverrides" />
+							<int64 name="SourceAssetId">-1</int64>
+							<SharedString name="Tags">yuZpQdnvvUBOTYh1jqZ2cA==</SharedString>
+							</Properties>
+					</Item>
+				</Item><Item class="Folder" referent="CP3_HordeShared"><Properties><string name="Name">HordeShared</string></Properties><Item class="ModuleScript" referent="CP3_Board"><Properties><string name="Name">Board</string><ProtectedString name="Source">local C=require(game.ReplicatedStorage.HordeShared.Config)
 local B={}
 function B.key(q,r) return q..":"..r end
 function B.position(q,r)
@@ -5360,7 +7168,7 @@ function B.neighbors(s,t)
  end
  return list
 end
-function B.moveRange(s,unit)
+function B.moveRange(s,unit,occupancy)
  local best={[unit.tile]=0}
  local previous={}
  local open={{id=unit.tile,cost=0}}
@@ -5369,7 +7177,9 @@ function B.moveRange(s,unit)
   if p.cost==best[p.id] then
    for _,t in ipairs(B.neighbors(s,s.tiles[p.id])) do
     local cost=C.Terrain[t.terrain].move+p.cost
-    if cost&lt;=unit.mp and not t.unit and (not best[t.id] or cost&lt;best[t.id]) then
+    local occupied=occupancy and occupancy[t.id]
+    if occupied==nil then occupied=t.unit end
+    if cost&lt;=unit.mp and not occupied and (not best[t.id] or cost&lt;best[t.id]) then
      best[t.id]=cost;previous[t.id]=p.id
      table.insert(open,{id=t.id,cost=cost})
     end
@@ -5378,6 +7188,42 @@ function B.moveRange(s,unit)
  end
  best[unit.tile]=nil
  return best,previous
+end
+function B.groupMoves(s,units,goal)
+ local queue={goal}
+ local distance={[goal.id]=0}
+ local index=1
+ while index&lt;=#queue do
+  local tile=queue[index]
+  index+=1
+  for _,nextTile in ipairs(B.neighbors(s,tile)) do
+   if distance[nextTile.id]==nil and C.Terrain[nextTile.terrain].move&lt;99 then
+    distance[nextTile.id]=distance[tile.id]+1
+    table.insert(queue,nextTile)
+   end
+  end
+ end
+ local occupied,moves={},{}
+ for _,u in ipairs(units) do
+  if u.mp&lt;=0 then continue end
+  local originDistance=distance[u.tile] or math.huge
+  local range=B.moveRange(s,u,occupied)
+  local best
+  local bestDistance,bestCost=originDistance,math.huge
+  for id,cost in pairs(range) do
+   local d=distance[id]
+   if d and d&lt;originDistance and (d&lt;bestDistance or d==bestDistance and
+     (cost&lt;bestCost or cost==bestCost and id&lt;best)) then
+    best,bestDistance,bestCost=id,d,cost
+   end
+  end
+  if best then
+   occupied[u.tile]=false
+   occupied[best]=true
+   table.insert(moves,{unit=u.id,tile=best})
+  end
+ end
+ return moves
 end
 function B.generate(n,seed,profile)
  profile=profile or C.MapProfiles[C.PrimaryMap]
@@ -5467,6 +7313,7 @@ function Combat.describe(result)
 end
 return Combat
 </ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_Config"><Properties><string name="Name">Config</string><ProtectedString name="Source">local C={}
+C.AnimationSpeed={Normal=.75,Fast=.42,Instant=0}
 C.Palette={steel=Color3.fromHex("2B3A4A"),gold=Color3.fromHex("DAA520"),snow=Color3.fromHex("E8ECEF"),wood=Color3.fromHex("5C4033"),steppe=Color3.fromHex("6B8E23"),ink=Color3.fromHex("18232F")}
 C.SkirmishFactions={
  mongol={start="Sarai",units={"archer","light","infantry"}},
@@ -5526,9 +7373,9 @@ C.HexRadius=4.75
 C.MaxUnits=14
 C.AssetScale=.76
 C.ConstructionSlots={
- farm={offset=Vector3.new(-1.84,0,1.80),size=Vector3.new(1.42,.34,1.32),label="Farm plot"},
- lumber={offset=Vector3.new(1.54,0,-1.93),size=Vector3.new(1.44,.42,1.08),label="Timber yard"},
- fortress={offset=Vector3.new(-1.60,0,-.72),size=Vector3.new(4.30,1.05,3.42),label="Settlement foundation"},
+ farm={offset=Vector3.new(-.65,0,2.9),asset="Farm",scale=.88,yaw=.12,label="South field"},
+ lumber={offset=Vector3.new(.45,0,-2.95),asset="Lumber",scale=.9,yaw=-.24,label="North timber yard"},
+ fortress={offset=Vector3.new(2.75,0,-1.15),asset="Palisade",scale=.52,yaw=.22,label="East gate"},
 }
 C.MapProfiles={
  frontier={sizes=C.Sizes,defaultSize=12,player="mongol",opponent="rus",playerCapital="sarai",
@@ -5555,6 +7402,11 @@ C.Civilizations={
  khwarazm={capital="Urgench",start={"heavy","infantry","light"},units=steppeUnits,city="KhwarazmCitadel",capitalArt="KhwarazmCitadel",fort="Palisade"},
 }
 C.Art={
+ unitShape={
+  archer=Vector3.new(1.06,1.17,1.10),light=Vector3.new(.98,1.08,1.13),
+  heavy=Vector3.new(1.24,1.23,1.19),spear=Vector3.new(1.01,1.21,1.02),
+  infantry=Vector3.new(1.20,1.08,1.15),
+ },
  terrain={Plains="Meadow",Steppe="Steppe",Forest="ForestGround",Hills="HillGround",Mountains="SnowGround",
   Water="River",Ford="River",Bridge="River"},
  props={Forest={"Grove1","Grove2","Grove3"},Hills={"Hills"},Mountains={"Ridge"},Water={"Glints"},
@@ -5564,6 +7416,19 @@ return C
 </ProtectedString></Properties></Item><Item class="ModuleScript" referent="CP3_Economy"><Properties><string name="Name">Economy</string><ProtectedString name="Source">local C=require(game.ReplicatedStorage.HordeShared.Config)
 local B=require(game.ReplicatedStorage.HordeShared.Board)
 local E={}
+function E.cityIncome(city)
+ local yield={gold=0,food=0,wood=0}
+ if city.owner=="neutral" then return yield end
+ yield.gold=city.capital and 6 or 4
+ yield.food=4
+ yield.wood=3
+ for _,kind in ipairs(C.BuildingOrder) do
+  if city.buildings[kind] then
+   for key,value in pairs(C.Buildings[kind].income or {}) do yield[key]+=value end
+  end
+ end
+ return yield
+end
 function E.afford(s,f,cost)
  for _,key in ipairs(C.ResourceOrder) do
   local missing=(cost[key] or 0)-s.resources[f][key]
@@ -5601,7 +7466,7 @@ function E.eligible(s,f,cityId,kind,operation)
  return E.afford(s,f,def.cost)
 end
 return E
-</ProtectedString></Properties></Item><Item class="Folder" referent="CP3_Remotes"><Properties><string name="Name">Remotes</string></Properties><Item class="RemoteFunction" referent="CP3_Command"><Properties><string name="Name">Command</string></Properties></Item></Item></Item></Item>
+</ProtectedString></Properties></Item><Item class="Folder" referent="CP3_Remotes"><Properties><string name="Name">Remotes</string></Properties><Item class="RemoteFunction" referent="CP3_Command"><Properties><string name="Name">Command</string></Properties></Item><Item class="RemoteEvent" referent="CP3_CombatCue"><Properties><string name="Name">CombatCue</string></Properties></Item></Item></Item></Item>
 	<Item class="ServerScriptService" referent="RBXE378BC6FDCF540FEB5089A27C370DB5E">
 		<Properties>
 			<bool name="LoadStringEnabled">false</bool>
@@ -5670,7 +7535,9 @@ function A.run(s)
   local u=s.units[id]
   if u and u.faction==opponent and not s.result then
    local victim=enemies(s,u)
-   if victim and not u.attacked then if M.attack(s,opponent,id,victim.id) then count+=1 end end
+   if victim and not u.attacked and M.attack(s,opponent,id,victim.id) then
+    count+=1
+   end
    local goal=threat and cap
    if not goal then
     for _,k in ipairs(s.objectives) do
@@ -5694,7 +7561,9 @@ function A.run(s)
     if best and (route[best] or 100)&lt;current and M.move(s,opponent,id,best) then count+=1 end
    end
    victim=enemies(s,u)
-   if victim and not u.attacked and not s.result then if M.attack(s,opponent,id,victim.id) then count+=1 end end
+   if victim and not u.attacked and not s.result and M.attack(s,opponent,id,victim.id) then
+    count+=1
+   end
   end
  end
  if not s.result then
@@ -5744,6 +7613,7 @@ local M=require(script.Parent.Match)
 local AI=require(script.Parent.AI)
 local Renderer=require(script.Parent.Renderer)
 local remote=Shared.Remotes.Command
+local combatCue=Shared.Remotes.CombatCue
 local renderer=Renderer.new()
 local current,saved,host
 local busy=false
@@ -5796,15 +7666,17 @@ local function process(player,r)
  end
  if current.active~=commander or current.result then return response(false,"The campaign is no longer accepting orders.") end
  current.events={}
+ local speed=type(r.speed)=="string" and C.AnimationSpeed[r.speed] or C.AnimationSpeed.Normal
  local success,message
  if action=="move" and type(r.unit)=="string" and type(r.tile)=="string" then success,message=M.move(current,commander,r.unit,r.tile)
+ elseif action=="moveGroup" and type(r.units)=="table" and type(r.tile)=="string" then
+  success,message=M.moveGroup(current,commander,r.units,r.tile)
  elseif action=="attack" and type(r.unit)=="string" and type(r.target)=="string" then success,message=M.attack(current,commander,r.unit,r.target)
  elseif action=="recruit" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.recruit(current,commander,r.city,r.kind)
  elseif action=="build" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.build(current,commander,r.city,r.kind)
  elseif action=="end" then
   local enemy=current.opponentFaction
   M.begin(current,enemy)
-  task.wait(.65)
   local actions=AI.run(current)
   if not current.result then
    current.turn+=1
@@ -5814,7 +7686,12 @@ local function process(player,r)
   else message=C.Factions[enemy].name.." seized "..current.cities[current.playerCapital].name.."." end
   success=true
  else success=false;message="Unknown or malformed order." end
- if success then renderer:update(current) end
+ if success then
+  local strike=action=="attack" and current.events[1] or nil
+  local playback=action=="end" and math.min(speed,C.AnimationSpeed.Fast) or speed
+  local windup=renderer:update(current,current.events,strike,playback)
+  if strike then combatCue:FireClient(player,current.matchId,strike,windup,playback) end
+ end
  return response(success,message)
 end
 remote.OnServerInvoke=function(player,r)
@@ -5850,14 +7727,7 @@ function M.income(s,f)
  for _,id in ipairs(s.cityOrder) do
   local city=s.cities[id]
   if city.owner==f then
-   out.gold+=city.capital and 6 or 4
-   out.food+=4
-   out.wood+=3
-   for _,b in ipairs(C.BuildingOrder) do
-    if city.buildings[b] and C.Buildings[b].income then
-     for k,v in pairs(C.Buildings[b].income) do out[k]+=v end
-    end
-   end
+   for key,value in pairs(Economy.cityIncome(city)) do out[key]+=value end
   end
  end
  for _,id in ipairs(s.order) do
@@ -5962,6 +7832,35 @@ function M.move(s,f,id,dest)
  claim(s,t,f)
  return true,"Moved "..C.Units[u.kind].name.."."
 end
+function M.moveGroup(s,f,ids,goalId)
+ if not action(s,f) then return false,"Wait for your turn." end
+ local goal=s.tiles[goalId]
+ if not goal or C.Terrain[goal.terrain].move&gt;=99 or goal.unit then
+  return false,"Choose an open land tile or crossing for the group."
+ end
+ local units,seen={},{}
+ for index,id in pairs(ids) do
+  if type(index)~="number" or index%1~=0 or index&lt;1 or index&gt;C.MaxUnits
+   or type(id)~="string" or seen[id] then return false,"Invalid army group." end
+  local u=access(s,f,id)
+  if not u then return false,"Select your own armies for a group order." end
+  seen[id]=true
+  units[index]=u
+ end
+ -- Reject sparse lists before planning any moves.
+ local count=0
+ for _ in pairs(seen) do count+=1 end
+ for index=1,count do
+  if not units[index] then return false,"Invalid army group." end
+ end
+ local moved=0
+ for _,order in ipairs(B.groupMoves(s,units,goal)) do
+  if s.result then break end
+  if M.move(s,f,order.unit,order.tile) then moved+=1 end
+ end
+ if moved==0 then return false,"No selected army can advance toward that tile." end
+ return true,("Advanced %d of %d armies."):format(moved,count)
+end
 function M.damage(s,u,target) return Combat.calculate(s,u,target).damage end
 function M.attack(s,f,id,targetId)
  local u,msg=access(s,f,id)
@@ -6034,10 +7933,14 @@ R.__index = R
 local V = Vector3.new
 local P = C.Palette
 local GOLD = Color3.fromHex("DFC070")
-local CITY = C.ConstructionSlots.fortress.offset
+local CITY = V(-1.65,0,-.35)
 local GARRISON = V(2.0,0,1.08)
 local TILE_SCALE = C.HexRadius/4.48
 local unitCode = {archer="HA",light="LC",heavy="HC",spear="SP",infantry="INF"}
+local unitAngle = {archer=.39,light=-.25,heavy=-.42,spear=.52,infantry=-.14}
+local THREAT = Color3.fromHex("FFA88D")
+local WATERCOLOR=Color3.fromHex("96C7CB")
+local DIRT={Color3.fromHex("E7EDCF"),Color3.fromHex("F3EBD8"),Color3.fromHex("FBF4D8"),Color3.fromHex("E5EAD2")}
 
 local function folder(parent,name)
  local f = Instance.new("Folder")
@@ -6126,7 +8029,7 @@ function R:reset(s)
  local details = folder(world,"Terrain")
  local first,last = B.position(0,0),B.position(s.size-1,s.size-1)
  local middle = (first+last)/2
- part(world,"Atlas backdrop",V(430,.15,430),CFrame.new(middle-V(0,2.15,0)),Color3.fromHex("3B5360"))
+ part(world,"Atlas backdrop",V(430,.15,430),CFrame.new(middle-V(0,2.15,0)),Color3.fromHex("3C5558"))
  for _,id in ipairs(s.order) do
   local tile = s.tiles[id]
   local terrain = tile.terrain
@@ -6142,15 +8045,20 @@ function R:reset(s)
   mesh.Parent = self.tileRoot
   self.tiles[id] = mesh
   local index = (tile.q*113+tile.r*73+s.seed)%9
+  if terrain=="Water" or terrain=="Bridge" or terrain=="Ford" then
+   mesh.Color=WATERCOLOR
+  elseif terrain=="Steppe" or terrain=="Plains" or terrain=="Hills" then
+   mesh.Color=DIRT[index%#DIRT+1]
+  end
   local variants = C.Art.props[terrain]
   if terrain=="Bridge" or terrain=="Ford" then
    local crossing = Art.mesh(variants[1],CFrame.new(point+V(0,.03,0)),terrain=="Bridge" and 1.33 or 1.05)
    crossing.Parent = details
    nameplate(crossing,"Crossing",terrain=="Bridge" and "BRIDGE · 1" or "FORD · 2",P.snow,
-    UDim2.fromOffset(74,17),V(0,1.05,-1.45),69)
+    UDim2.fromOffset(79,18),V(0,1.15,-1.45),82)
   elseif not tile.city and variants and terrain~="Water" then
-   local size = terrain=="Forest" and (.72+index*.024) or .80
-   local shift = terrain=="Mountains" and V(0,0,0) or V(-1.75,0,-1.80)
+   local size = terrain=="Forest" and (.89+index*.024) or .80
+   local shift = terrain=="Mountains" and V(0,0,0) or V(-1.65,0,-1.65)
    local prop = Art.mesh(variants[index%#variants+1],CFrame.new(point+shift)*CFrame.Angles(0,index*.67,0),size)
    prop.CastShadow = terrain~="Hills"
    prop.Parent = details
@@ -6162,14 +8070,14 @@ end
 function R:unitPose(s,u,tileId)
  local t=s.tiles[tileId]
  local offset=t.city and GARRISON or V(0,0,0)
- local direction=u.faction==s.playerFaction and -math.pi*.40 or math.pi*.43
+ local direction=(u.faction==s.playerFaction and -math.pi*.40 or math.pi*.43)+(unitAngle[u.kind] or 0)
  return CFrame.new(self:surface(t)+offset+V(0,.07,0))*CFrame.Angles(0,direction,0)
 end
 
-function R:animate(model,u,s,route,strike,intro)
- local key = u.id
+function R:animate(model,key,home,path,action,intro,speed)
  local version = (self.motion[key] or 0)+1
  self.motion[key] = version
+ if speed==0 then model:PivotTo(home);return end
  local motion = self.motion
  task.spawn(function()
   local function tween(target,duration)
@@ -6179,26 +8087,44 @@ function R:animate(model,u,s,route,strike,intro)
    local connection=driver.Changed:Connect(function(pose)
     if motion[key]==version and model.Parent then model:PivotTo(pose) end
    end)
-   local animation=Tween:Create(driver,TweenInfo.new(duration,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Value=target})
+   local easing=#path&gt;1 and Enum.EasingStyle.Linear or Enum.EasingStyle.Quad
+   local animation=Tween:Create(driver,TweenInfo.new(duration*speed,easing,Enum.EasingDirection.Out),{Value=target})
    animation:Play();animation.Completed:Wait();connection:Disconnect();driver:Destroy()
    return motion[key]==version and model.Parent~=nil
   end
-  local home=self:unitPose(s,u,u.tile)
   if intro then
    model:PivotTo(home+V(0,.9,0))
    if not tween(home,.28) then return end
   end
-  for _,dest in ipairs(route or {}) do
-   if not tween(self:unitPose(s,u,dest),.13) then return end
+  local pace=#path&gt;0 and math.min(.13,.44/#path) or .13
+  for _,pose in ipairs(path) do
+   if not tween(pose,pace) then return end
   end
-  if strike and s.tiles[strike.tile] and strike.from==u.tile then
-   local target=self:surface(s.tiles[strike.tile])
-   local direction=(target-home.Position)*V(1,0,1)
-   if direction.Magnitude&gt;.01 then
-    local isRanged=C.Units[u.kind].range&gt;1
-    local offset=direction.Unit*(isRanged and .30 or .90)+V(0,.22,0)
-    if tween(home+offset,.14) then tween(home,.20) end
-   end
+  if not action then return end
+  if action.strike then
+   local direction=(action.point-home.Position)*V(1,0,1)
+   if direction.Magnitude&lt;.01 then return end
+   local facing=CFrame.lookAt(home.Position,home.Position+direction)
+   if not tween(facing-direction.Unit*.42,.11) then return end
+   local force=action.ranged and .32 or 1.62
+   local finish=facing+direction.Unit*force+V(0,action.ranged and .12 or .32,0)
+   if tween(finish,action.ranged and .11 or .14) then tween(home,.24) end
+   return
+  end
+  task.wait(action.windup*speed)
+  if motion[key]~=version or not model.Parent then return end
+  local pivot=model:GetPivot()
+  local away=(pivot.Position-action.point)*V(1,0,1)
+  if away.Magnitude&gt;.01 then away=away.Unit*.66 end
+  if action.defeated then
+   local mesh=model:FindFirstChildWhichIsA("MeshPart")
+   if mesh then Tween:Create(mesh,TweenInfo.new(.33*speed),{Transparency=1}):Play() end
+   tween((pivot+away+V(0,-.38,0))*CFrame.Angles(0,0,math.rad(32)),.34)
+   if model.Parent then model:Destroy() end
+   return
+  end
+  if tween((pivot+away+V(0,.16,0))*CFrame.Angles(math.rad(-12),0,0),.11) then
+   tween(home,action.retreated and .27 or .16)
   end
  end)
 end
@@ -6227,7 +8153,8 @@ function R:ownerOverlay(s,t)
  self.bands[t.id]=f
  for _,v in pairs(draw) do
   local mid=p+v*C.HexRadius*.79+V(0,.047,0)
-  part(f,"Territory edge",V(C.HexRadius*.92,.063,.15),CFrame.lookAt(mid,mid+v),C.Factions[owner].color)
+  local color=C.Factions[owner].color:Lerp(Color3.fromHex("BF9B5C"),.18)
+  part(f,"Territory edge",V(C.HexRadius*.92,.063,.115),CFrame.lookAt(mid,mid+v),color)
  end
 end
 
@@ -6236,50 +8163,99 @@ local function factionColor(key)
 end
 
 function R:drawCity(c,t)
- local surface=self:surface(t)
+ local ground=self:surface(t)
  local profile=C.Civilizations[c.owner]
- local fortified=c.buildings.fortress
- local asset=fortified and (profile and profile.fort or "Palisade") or
-  (profile and (c.capital and profile.capitalArt or profile.city) or "Hamlet")
- local pose=CFrame.new(surface+CITY+V(0,.13,0))*CFrame.Angles(0,math.pi*.12,0)
- local scale=fortified and 1.03 or c.capital and 1.08 or .93
+ local asset=profile and (c.capital and profile.capitalArt or profile.city) or "Hamlet"
+ local rise=c.capital and .27 or .13
+ local yaw=c.owner=="rus" and math.rad(-13) or math.pi*.12
+ local pose=CFrame.new(ground+CITY+V(0,rise,0))*CFrame.Angles(0,yaw,0)
+ local scale=c.capital and 1.28 or c.owner=="neutral" and .62 or .80
  local model,main=Art.group(asset,pose,scale)
  model.Name=c.id
+ main.Name="Landmark"
  model:SetAttribute("TileId",c.tile)
  model:SetAttribute("Owner",c.owner)
  bounds(model,c.tile,main)
  local tint=factionColor(c.owner)
- local marker=part(model,"City marker",V(.1,.1,.1),CFrame.new(main.Position+V(0,main.Size.Y/2+.35,0)),tint)
- marker.Transparency=1
- nameplate(marker,"Name",(c.capital and "◆ " or "")..c.name,c.owner=="neutral" and P.snow or tint,
-  UDim2.fromOffset(110,19),V(0,0,0),c.capital and 150 or 100)
- local path=Art.mesh("Path",CFrame.new(surface+V(-.55,0,1.60))*CFrame.Angles(0,-.32,0),.83)
- path.CastShadow=false;path.Parent=model
- local supplies=Art.mesh("Supplies",CFrame.new(surface+V(.43,0,-2.06)),.82)
- supplies.Parent=model
- for _,kind in ipairs({"farm","lumber"}) do
-  if c.buildings[kind] then
-   local slot=C.ConstructionSlots[kind]
-   local upgrade=Art.mesh(kind=="farm" and "Farm" or "Lumber",CFrame.new(surface+slot.offset),.70)
-   upgrade:SetAttribute("TileId",c.tile)
-   upgrade.CanQuery=true
-   upgrade.Parent=model
+ if c.capital then
+  local center=ground+CITY+V(0,.13,0)
+  if c.owner=="rus" then
+   part(model,"Timber hall stone plinth",V(5.25,.27,3.35),CFrame.new(center)*CFrame.Angles(0,yaw,0),Color3.fromHex("858276"))
+  else
+   local base=part(model,"Council dais",V(.27,4.76,4.76),CFrame.new(center)*CFrame.Angles(0,0,math.pi/2),Color3.fromHex("908574"))
+   base.Shape=Enum.PartType.Cylinder
   end
  end
+ local marker=part(model,"City marker",V(.1,.1,.1),CFrame.new(main.Position+V(0,main.Size.Y/2+.25,0)),tint)
+ marker.Transparency=1
+ local plate=nameplate(marker,"Name",(c.capital and "◆ " or "")..c.name,tint,
+  UDim2.fromOffset(c.capital and 124 or 106,c.capital and 22 or 18),V(0,0,0),c.capital and 150 or 100)
+ plate.Text.TextSize=c.capital and 13 or 11
+ local path=Art.mesh("Path",CFrame.new(ground+V(-.45,.014,1.96))*CFrame.Angles(0,-.38,0),.85)
+ path.Name="Approach"
+ path.CastShadow=false
+ path.Parent=model
+ if profile then
+  local annex=c.owner=="mongol" and "Ger" or profile.city
+  local district=Art.mesh(annex,CFrame.new(ground+V(-3.08,0,2.02))*CFrame.Angles(0,-.22,0),c.capital and .43 or .35)
+  district.Name=c.owner=="mongol" and "Felt quarter" or c.owner=="rus" and "Timber quarter" or "Outer quarter"
+  district.CastShadow=false
+  district.Parent=model
+ end
  model.Parent=self.cityRoot
- return model
+ return {model=model,owner=c.owner,buildings={}}
 end
 
-function R:update(s)
+function R:addBuilding(record,c,t,kind,speed)
+ local slot=C.ConstructionSlots[kind]
+ local pose=CFrame.new(self:surface(t)+slot.offset)*CFrame.Angles(0,slot.yaw,0)
+ local upgrade=Art.mesh(slot.asset,pose,slot.scale)
+ upgrade.Name=C.Buildings[kind].name
+ upgrade:SetAttribute("TileId",c.tile)
+ upgrade.CastShadow=false
+ local finish,size=upgrade.CFrame,upgrade.Size
+ if speed&gt;0 then
+  upgrade.Size=Vector3.new(size.X,size.Y*.16,size.Z)
+  upgrade.CFrame=finish-V(0,(size.Y-upgrade.Size.Y)*.5,0)
+ end
+ upgrade.CanQuery=true
+ upgrade.Parent=record.model
+ record.buildings[kind]=upgrade
+ if speed&gt;0 then
+  Tween:Create(upgrade,TweenInfo.new(.34*speed,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+   {CFrame=finish,Size=size}):Play()
+ end
+end
+
+function R:update(s,events,strike,speed)
  debug.profilebegin("Horde/Update campaign models")
- local routes,strikes,newUnits={},{},{}
- for _,event in ipairs(s.events) do
+ speed=speed or C.AnimationSpeed.Normal
+ local routes,newUnits,newBuildings={},{},{}
+ for _,event in ipairs(events or s.events) do
   if event.kind=="move" then
-   local path=routes[event.unit] or {}
-   for _,id in ipairs(event.route) do table.insert(path,id) end
-   routes[event.unit]=path
-  elseif event.kind=="attack" then strikes[event.unit]=event
-  elseif event.kind=="recruit" then newUnits[event.unit]=true end
+   local isRetreat=strike and strike.result.retreated and event.unit==strike.target
+    and event.from==strike.result.retreatFrom and event.route[1]==strike.result.retreatTo
+   if not isRetreat then
+    local path=routes[event.unit] or {}
+    for _,id in ipairs(event.route) do table.insert(path,id) end
+    routes[event.unit]=path
+   end
+  elseif event.kind=="recruit" then newUnits[event.unit]=true
+  elseif event.kind=="build" then newBuildings[event.tile]=event.building end
+ end
+ local windup=0
+ local actions={}
+ if strike then
+  local ranged=strike.result.range&gt;1
+  windup=ranged and .34 or .25
+  actions[strike.unit]={strike=true,ranged=ranged,point=self:surface(s.tiles[strike.tile])}
+  actions[strike.target]={windup=windup,point=self:surface(s.tiles[strike.from]),
+   defeated=strike.defeated,retreated=strike.result.retreated}
+ end
+ local function poses(u,id)
+  local path={}
+  for _,dest in ipairs(routes[id] or {}) do table.insert(path,self:unitPose(s,u,dest)) end
+  return path
  end
  local changed={}
  for _,id in ipairs(s.order) do
@@ -6293,7 +8269,18 @@ function R:update(s)
  end
  for _,tile in pairs(changed) do self:ownerOverlay(s,tile) end
  for id,model in pairs(self.units) do
-  if not s.units[id] then model:Destroy();self.units[id]=nil;self.motion[id]=nil end
+  if not s.units[id] then
+   if actions[id] and speed&gt;0 then
+    local hitbox=model["Selection bounds"]
+    hitbox.CanQuery=false
+    hitbox.Health.Enabled=false
+    local victim={faction=model:GetAttribute("Faction"),kind=model:GetAttribute("Kind")}
+    self:animate(model,id,model:GetPivot(),poses(victim,id),actions[id],false,speed)
+   else
+    model:Destroy()
+   end
+   self.units[id]=nil
+  end
  end
  for _,id in ipairs(s.unitOrder) do
   local u=s.units[id]
@@ -6303,17 +8290,31 @@ function R:update(s)
    local asset=C.Civilizations[u.faction].units[u.kind]
    local pose=self:unitPose(s,u,u.tile)
    local mesh
-   model,mesh=Art.group(asset,pose,1.06)
+   model,mesh=Art.group(asset,pose,C.Art.unitShape[u.kind])
    model.Name=id
    local hitbox=bounds(model,u.tile,mesh)
-   local gui=nameplate(hitbox,"Health",unitCode[u.kind],P.snow,UDim2.fromOffset(48,17),
-    V(0,mesh.Size.Y/2+.32,0),77)
+   local gui=nameplate(hitbox,"Health",unitCode[u.kind],P.snow,UDim2.fromOffset(53,19),
+    V(0,mesh.Size.Y/2+.25,0),81)
+   local badge=gui.Text
+   badge.TextSize=11
+   local stripe=Instance.new("Frame")
+   stripe.Name="FactionStripe"
+   stripe.Size=UDim2.new(0,3,1,-5)
+   stripe.Position=UDim2.fromOffset(3,2)
+   stripe.BackgroundColor3=u.faction==s.playerFaction and factionColor(u.faction) or THREAT
+   stripe.BorderSizePixel=0
+   stripe.Parent=badge
+   local track=Instance.new("Frame")
+   track.Name="Track"
+   track.BackgroundColor3=Color3.fromHex("151D1C")
+   track.BorderSizePixel=0
+   track.Size=UDim2.new(1,-8,0,3)
+   track.Position=UDim2.new(0,4,1,-3)
+   track.Parent=badge
    local bar=Instance.new("Frame")
    bar.Name="Bar"
    bar.BorderSizePixel=0
-   bar.BackgroundColor3=u.faction==s.playerFaction and GOLD or Color3.fromHex("F39C87")
-   bar.Position=UDim2.fromScale(0,.84)
-   bar.Parent=gui.Text
+   bar.Parent=track
    if u.faction~="mongol" and u.faction~="rus" then mesh.Color=Color3.new(1,1,1):Lerp(factionColor(u.faction),.34) end
    model.Parent=self.unitRoot
    self.units[id]=model
@@ -6325,24 +8326,36 @@ function R:update(s)
   if not model:GetAttribute("Faction") then
    model:SetAttribute("Faction",u.faction);model:SetAttribute("Kind",u.kind)
   end
-  if model:GetAttribute("HP")~=u.hp then
+  local ready=u.mp&gt;0 or not u.attacked
+  if model:GetAttribute("HP")~=u.hp or model:GetAttribute("Ready")~=ready then
    model:SetAttribute("HP",u.hp)
+   model:SetAttribute("Ready",ready)
    local badge=model["Selection bounds"].Health.Text
-   badge.Text=unitCode[u.kind].."  "..u.hp
-   badge.Bar.Size=UDim2.fromScale(u.hp/u.maxHp,.16)
+   badge.Text=unitCode[u.kind].." "..u.hp..(ready and "" or " –")
+   badge.TextColor3=ready and P.snow or Color3.fromHex("B9BEB8")
+   badge.Track.Bar.Size=UDim2.fromScale(u.hp/u.maxHp,1)
+   badge.Track.Bar.BackgroundColor3=u.hp&lt;=u.maxHp*.3 and THREAT or u.faction==s.playerFaction and GOLD or Color3.fromHex("E3B695")
   end
-  if routes[id] or strikes[id] or newUnits[id] then self:animate(model,u,s,routes[id],strikes[id],newUnits[id]) end
+  if routes[id] or actions[id] or newUnits[id] then
+   self:animate(model,id,self:unitPose(s,u,u.tile),poses(u,id),actions[id],newUnits[id],speed)
+  end
  end
  for _,id in ipairs(s.cityOrder) do
   local c=s.cities[id]
-  local mark=c.owner..tostring(c.buildings.fortress)..tostring(c.buildings.farm)..tostring(c.buildings.lumber)
   local record=self.cities[id]
-  if not record or record.mark~=mark then
+  if not record or record.owner~=c.owner then
    if record then record.model:Destroy() end
-   self.cities[id]={model=self:drawCity(c,s.tiles[c.tile]),mark=mark}
+   record=self:drawCity(c,s.tiles[c.tile])
+   self.cities[id]=record
+  end
+  for _,kind in ipairs(C.BuildingOrder) do
+   if c.buildings[kind] and not record.buildings[kind] then
+    self:addBuilding(record,c,s.tiles[c.tile],kind,newBuildings[c.tile]==kind and speed or 0)
+   end
   end
  end
  debug.profileend()
+ return windup*speed
 end
 return R
 </ProtectedString></Properties></Item></Item></Item>
@@ -10948,24 +12961,24 @@ return R
 	<Item class="Lighting" referent="l">
 		<Properties>
 			<Color3 name="Ambient">
-				<R>0.709803939</R>
-				<G>0.721568644</G>
-				<B>0.741176486</B>
+				<R>0.64</R>
+				<G>0.65</G>
+				<B>0.68</B>
 			</Color3>
-			<float name="Brightness">2.70000005</float>
+			<float name="Brightness">2.25</float>
 			<Color3 name="ColorShift_Bottom">
 				<R>0</R>
 				<G>0</G>
 				<B>0</B>
 			</Color3>
 			<Color3 name="ColorShift_Top">
-				<R>0.0941176489</R>
-				<G>0.0627451017</G>
-				<B>0.0392156877</B>
+				<R>0.13</R>
+				<G>0.077</G>
+				<B>0.032</B>
 			</Color3>
 			<float name="EnvironmentDiffuseScale">0</float>
 			<float name="EnvironmentSpecularScale">0</float>
-			<float name="ExposureCompensation">0.439999998</float>
+			<float name="ExposureCompensation">0.21</float>
 			<token name="ExtendLightRangeTo120">0</token>
 			<Color3 name="FogColor">
 				<R>0.75</R>
@@ -10979,15 +12992,15 @@ return R
 			<token name="LightAttenuationMode">0</token>
 			<token name="LightingStyle">0</token>
 			<Color3 name="OutdoorAmbient">
-				<R>0.725490212</R>
-				<G>0.741176486</G>
-				<B>0.776470602</B>
+				<R>0.68</R>
+				<G>0.71</G>
+				<B>0.75</B>
 			</Color3>
 			<bool name="Outlines">true</bool>
 			<bool name="PrioritizeLightingQuality">true</bool>
-			<float name="ShadowSoftness">0.529999971</float>
+			<float name="ShadowSoftness">0.66</float>
 			<token name="Technology">4</token>
-			<string name="TimeOfDay">14:06:00</string>
+			<string name="TimeOfDay">15:16:00</string>
 			<BinaryString name="AttributesSerialize">AgAAACYAAABSQlhfTGlnaHRpbmdUZWNobm9sb2d5VW5pZmllZE1pZ3JhdGlvbgMBIAAAAFJC
 WF9PcmlnaW5hbFRlY2hub2xvZ3lPbkZpbGVMb2FkBAQAAAA=</BinaryString>
 			<SecurityCapabilities name="Capabilities">0</SecurityCapabilities>

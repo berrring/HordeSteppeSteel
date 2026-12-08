@@ -1,4 +1,5 @@
 local S=require(script.Parent.UISkin)
+local C=require(game.ReplicatedStorage.HordeShared.Config)
 local Portrait={}
 local assets=game.ReplicatedStorage:FindFirstChild("FrontierPortraits")
 
@@ -23,6 +24,13 @@ function Portrait.show(parent,name,asset,size,position,mark,showcase)
  end
  local model=source:Clone()
  model.Anchored=true
+ for _,profile in pairs(C.Civilizations) do
+  local shape
+  for kind,key in pairs(profile.units) do
+   if key==asset then shape=C.Art.unitShape[kind];break end
+  end
+  if shape then model.Size*=shape;break end
+ end
  model.CFrame=CFrame.Angles(0,math.rad(22),0)
  model.Parent=view
  local camera=Instance.new("Camera")

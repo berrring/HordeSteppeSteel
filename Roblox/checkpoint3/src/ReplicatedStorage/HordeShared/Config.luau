@@ -1,4 +1,5 @@
 local C={}
+C.AnimationSpeed={Normal=.75,Fast=.42,Instant=0}
 C.Palette={steel=Color3.fromHex("2B3A4A"),gold=Color3.fromHex("DAA520"),snow=Color3.fromHex("E8ECEF"),wood=Color3.fromHex("5C4033"),steppe=Color3.fromHex("6B8E23"),ink=Color3.fromHex("18232F")}
 C.SkirmishFactions={
  mongol={start="Sarai",units={"archer","light","infantry"}},
@@ -58,9 +59,9 @@ C.HexRadius=4.75
 C.MaxUnits=14
 C.AssetScale=.76
 C.ConstructionSlots={
- farm={offset=Vector3.new(-1.84,0,1.80),size=Vector3.new(1.42,.34,1.32),label="Farm plot"},
- lumber={offset=Vector3.new(1.54,0,-1.93),size=Vector3.new(1.44,.42,1.08),label="Timber yard"},
- fortress={offset=Vector3.new(-1.60,0,-.72),size=Vector3.new(4.30,1.05,3.42),label="Settlement foundation"},
+ farm={offset=Vector3.new(-.65,0,2.9),asset="Farm",scale=.88,yaw=.12,label="South field"},
+ lumber={offset=Vector3.new(.45,0,-2.95),asset="Lumber",scale=.9,yaw=-.24,label="North timber yard"},
+ fortress={offset=Vector3.new(2.75,0,-1.15),asset="Palisade",scale=.52,yaw=.22,label="East gate"},
 }
 C.MapProfiles={
  frontier={sizes=C.Sizes,defaultSize=12,player="mongol",opponent="rus",playerCapital="sarai",
@@ -87,6 +88,11 @@ C.Civilizations={
  khwarazm={capital="Urgench",start={"heavy","infantry","light"},units=steppeUnits,city="KhwarazmCitadel",capitalArt="KhwarazmCitadel",fort="Palisade"},
 }
 C.Art={
+ unitShape={
+  archer=Vector3.new(1.06,1.17,1.10),light=Vector3.new(.98,1.08,1.13),
+  heavy=Vector3.new(1.24,1.23,1.19),spear=Vector3.new(1.01,1.21,1.02),
+  infantry=Vector3.new(1.20,1.08,1.15),
+ },
  terrain={Plains="Meadow",Steppe="Steppe",Forest="ForestGround",Hills="HillGround",Mountains="SnowGround",
   Water="River",Ford="River",Bridge="River"},
  props={Forest={"Grove1","Grove2","Grove3"},Hills={"Hills"},Mountains={"Ridge"},Water={"Glints"},

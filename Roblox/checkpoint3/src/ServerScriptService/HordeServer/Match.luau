@@ -17,14 +17,7 @@ function M.income(s,f)
  for _,id in ipairs(s.cityOrder) do
   local city=s.cities[id]
   if city.owner==f then
-   out.gold+=city.capital and 6 or 4
-   out.food+=4
-   out.wood+=3
-   for _,b in ipairs(C.BuildingOrder) do
-    if city.buildings[b] and C.Buildings[b].income then
-     for k,v in pairs(C.Buildings[b].income) do out[k]+=v end
-    end
-   end
+   for key,value in pairs(Economy.cityIncome(city)) do out[key]+=value end
   end
  end
  for _,id in ipairs(s.order) do
@@ -128,6 +121,35 @@ function M.move(s,f,id,dest)
  table.insert(s.events,{kind="move",unit=id,from=from,route=route})
  claim(s,t,f)
  return true,"Moved "..C.Units[u.kind].name.."."
+end
+function M.moveGroup(s,f,ids,goalId)
+ if not action(s,f) then return false,"Wait for your turn." end
+ local goal=s.tiles[goalId]
+ if not goal or C.Terrain[goal.terrain].move>=99 or goal.unit then
+  return false,"Choose an open land tile or crossing for the group."
+ end
+ local units,seen={},{}
+ for index,id in pairs(ids) do
+  if type(index)~="number" or index%1~=0 or index<1 or index>C.MaxUnits
+   or type(id)~="string" or seen[id] then return false,"Invalid army group." end
+  local u=access(s,f,id)
+  if not u then return false,"Select your own armies for a group order." end
+  seen[id]=true
+  units[index]=u
+ end
+ -- Reject sparse lists before planning any moves.
+ local count=0
+ for _ in pairs(seen) do count+=1 end
+ for index=1,count do
+  if not units[index] then return false,"Invalid army group." end
+ end
+ local moved=0
+ for _,order in ipairs(B.groupMoves(s,units,goal)) do
+  if s.result then break end
+  if M.move(s,f,order.unit,order.tile) then moved+=1 end
+ end
+ if moved==0 then return false,"No selected army can advance toward that tile." end
+ return true,("Advanced %d of %d armies."):format(moved,count)
 end
 function M.damage(s,u,target) return Combat.calculate(s,u,target).damage end
 function M.attack(s,f,id,targetId)

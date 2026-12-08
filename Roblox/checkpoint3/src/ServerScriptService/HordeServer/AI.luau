@@ -53,7 +53,9 @@ function A.run(s)
   local u=s.units[id]
   if u and u.faction==opponent and not s.result then
    local victim=enemies(s,u)
-   if victim and not u.attacked then if M.attack(s,opponent,id,victim.id) then count+=1 end end
+   if victim and not u.attacked and M.attack(s,opponent,id,victim.id) then
+    count+=1
+   end
    local goal=threat and cap
    if not goal then
     for _,k in ipairs(s.objectives) do
@@ -77,7 +79,9 @@ function A.run(s)
     if best and (route[best] or 100)<current and M.move(s,opponent,id,best) then count+=1 end
    end
    victim=enemies(s,u)
-   if victim and not u.attacked and not s.result then if M.attack(s,opponent,id,victim.id) then count+=1 end end
+   if victim and not u.attacked and not s.result and M.attack(s,opponent,id,victim.id) then
+    count+=1
+   end
   end
  end
  if not s.result then

@@ -1,5 +1,6 @@
 local C=require(game.ReplicatedStorage.HordeShared.Config)
 local Tween=game:GetService("TweenService")
+local Audio=require(script.Parent.CampaignAudio)
 local S={}
 S.Text=Color3.fromHex("FFF1D8")
 S.Gold=Color3.fromHex("F1CA78")
@@ -47,7 +48,10 @@ function S.button(p,n,text,size,pos,callback,enabled,accent)
  t.BorderSizePixel=0;t.Parent=p;S.round(t,8)
  S.stroke(t,accent and S.Gold or S.Line,.36)
  if active then
-  t.Activated:Connect(callback)
+  t.Activated:Connect(function()
+   Audio.cue("ui")
+   callback()
+  end)
   local transition
   local function tint(amount)
    if transition then transition:Cancel() end
@@ -72,14 +76,15 @@ function S.resourceIcon(parent,key,position)
   S.round(f,1)
  end
  if key=="gold" then
-  shape(3,2,7,7,45)
+  shape(3,2,8,8,45)
  elseif key=="food" then
-  shape(5,1,2,10,17)
-  shape(3,2,3,5,-32)
-  shape(7,3,3,4,38)
+  shape(5,1,2,10,11)
+  shape(3,2,3,5,-38)
+  shape(7,3,3,4,42)
+  shape(2,6,3,4,-32)
  else
-  shape(2,2,9,3,-8)
-  shape(1,7,9,3,-8)
+  shape(3,2,8,3,-18)
+  shape(1,7,9,3,-18)
  end
 end
 function S.cost(cost)

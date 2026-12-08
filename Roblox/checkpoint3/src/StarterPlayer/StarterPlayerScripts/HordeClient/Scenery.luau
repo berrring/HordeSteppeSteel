@@ -35,10 +35,10 @@ function Scenery.start()
    table.insert(entries,{name=name,position=base+offset,yaw=yaw,scale=scale})
   end
   if terrain=="Water" then
-   entry("Glints",V(0,.015,0),index*.67,.82)
-   if index%3==0 then entry("Reeds",V(2.5,.02,-1),0,.8) end
-  elseif (terrain=="Steppe" or terrain=="Plains") and index<4 then
-   entry("Grass",V(2.25,0,-1.55),index*.73,.8)
+   entry("Glints",V(0,.015,0),index%3*.26,.82+index*.025)
+   if index%3==0 then entry("Reeds",V(2.5,.02,-1),index*.24,.80) end
+  elseif (terrain=="Steppe" or terrain=="Plains") and index<6 then
+   entry("Grass",V(2.2-index*.12,0,-1.65+index*.20),index*.73,.62+index*.064)
   end
   if #entries>0 then records[tile]=entries;dirty=true end
  end

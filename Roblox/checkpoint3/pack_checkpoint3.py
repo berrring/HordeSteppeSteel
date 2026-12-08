@@ -55,7 +55,9 @@ if replicated is None:
     replicated = item(root,"ReplicatedStorage","ReplicatedStorage")
 details = item(replicated,"Folder","FrontierDetails")
 portraits = item(replicated,"Folder","FrontierPortraits")
+stage = item(replicated,"Folder","FrontierStage")
 local_details = {"Grass","Glints","Reeds"}
+stage_assets = {"Meadow","Steppe","HillGround","River","Grove1","Grove2","Hills","Bridge","Glints"}
 portrait_assets = {
     "Sarai", "Ger", "RusHall", "Hamlet", "Palisade", "Farm", "Lumber",
     "HorseArcher", "LightCavalry", "HeavyCavalry", "SpearGuard", "Infantry",
@@ -79,14 +81,24 @@ for name, key in ASSETS.items():
             for value in frame:
                 value.text = "1" if value.tag in {"R00","R11","R22"} else "0"
     (details if name in local_details else kit).append(part)
-    if name in portrait_assets:
+    if name in portrait_assets or name in stage_assets:
         thumbnail = copy.deepcopy(part)
         for index, clone in enumerate(thumbnail.iter("Item")):
             clone.set("referent", f"CP3_Portrait_{name}_{index}")
             properties = clone.find("Properties")
             for identity in properties.findall("UniqueId"):
                 properties.remove(identity)
-        portraits.append(thumbnail)
+        (portraits if name in portrait_assets else stage).append(thumbnail)
+
+lighting = root.find("Item[@class='Lighting']/Properties")
+for name, value in {"Brightness":"2.25", "ExposureCompensation":"0.21",
+                    "ShadowSoftness":"0.66", "TimeOfDay":"15:16:00"}.items():
+    next(prop for prop in lighting if prop.get("name")==name).text=value
+for name, rgb in {"Ambient":(.64,.65,.68), "OutdoorAmbient":(.68,.71,.75),
+                  "ColorShift_Top":(.13,.077,.032)}.items():
+    color = lighting.find(f"Color3[@name='{name}']")
+    for component,value in zip(color,rgb):
+        component.text=str(value)
 
 workspace = root.find("Item[@class='Workspace']")
 for node in workspace.findall("Item[@class='Model']"):
@@ -116,6 +128,8 @@ for service_name in services:
         script = item(nodes[path.parent],cls,segments[0])
         ET.SubElement(script.find("Properties"),"ProtectedString",{"name":"Source"}).text=path.read_text(encoding="utf-8")
 shared = root.find(".//Item[@referent='CP3_HordeShared']")
-item(item(shared,"Folder","Remotes"),"RemoteFunction","Command")
+remotes = item(shared,"Folder","Remotes")
+item(remotes,"RemoteFunction","Command")
+item(remotes,"RemoteEvent","CombatCue")
 tree.write(args.output,encoding="utf-8",xml_declaration=True)
 print(f"{args.output.name}: {len(ASSETS)} Studio-imported mesh templates")

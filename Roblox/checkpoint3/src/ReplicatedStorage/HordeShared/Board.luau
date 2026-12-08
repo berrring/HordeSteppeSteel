@@ -21,7 +21,7 @@ function B.neighbors(s,t)
  end
  return list
 end
-function B.moveRange(s,unit)
+function B.moveRange(s,unit,occupancy)
  local best={[unit.tile]=0}
  local previous={}
  local open={{id=unit.tile,cost=0}}
@@ -30,7 +30,9 @@ function B.moveRange(s,unit)
   if p.cost==best[p.id] then
    for _,t in ipairs(B.neighbors(s,s.tiles[p.id])) do
     local cost=C.Terrain[t.terrain].move+p.cost
-    if cost<=unit.mp and not t.unit and (not best[t.id] or cost<best[t.id]) then
+    local occupied=occupancy and occupancy[t.id]
+    if occupied==nil then occupied=t.unit end
+    if cost<=unit.mp and not occupied and (not best[t.id] or cost<best[t.id]) then
      best[t.id]=cost;previous[t.id]=p.id
      table.insert(open,{id=t.id,cost=cost})
     end
@@ -39,6 +41,42 @@ function B.moveRange(s,unit)
  end
  best[unit.tile]=nil
  return best,previous
+end
+function B.groupMoves(s,units,goal)
+ local queue={goal}
+ local distance={[goal.id]=0}
+ local index=1
+ while index<=#queue do
+  local tile=queue[index]
+  index+=1
+  for _,nextTile in ipairs(B.neighbors(s,tile)) do
+   if distance[nextTile.id]==nil and C.Terrain[nextTile.terrain].move<99 then
+    distance[nextTile.id]=distance[tile.id]+1
+    table.insert(queue,nextTile)
+   end
+  end
+ end
+ local occupied,moves={},{}
+ for _,u in ipairs(units) do
+  if u.mp<=0 then continue end
+  local originDistance=distance[u.tile] or math.huge
+  local range=B.moveRange(s,u,occupied)
+  local best
+  local bestDistance,bestCost=originDistance,math.huge
+  for id,cost in pairs(range) do
+   local d=distance[id]
+   if d and d<originDistance and (d<bestDistance or d==bestDistance and
+     (cost<bestCost or cost==bestCost and id<best)) then
+    best,bestDistance,bestCost=id,d,cost
+   end
+  end
+  if best then
+   occupied[u.tile]=false
+   occupied[best]=true
+   table.insert(moves,{unit=u.id,tile=best})
+  end
+ end
+ return moves
 end
 function B.generate(n,seed,profile)
  profile=profile or C.MapProfiles[C.PrimaryMap]

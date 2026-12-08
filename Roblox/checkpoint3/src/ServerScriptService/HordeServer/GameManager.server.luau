@@ -7,6 +7,7 @@ local M=require(script.Parent.Match)
 local AI=require(script.Parent.AI)
 local Renderer=require(script.Parent.Renderer)
 local remote=Shared.Remotes.Command
+local combatCue=Shared.Remotes.CombatCue
 local renderer=Renderer.new()
 local current,saved,host
 local busy=false
@@ -59,15 +60,17 @@ local function process(player,r)
  end
  if current.active~=commander or current.result then return response(false,"The campaign is no longer accepting orders.") end
  current.events={}
+ local speed=type(r.speed)=="string" and C.AnimationSpeed[r.speed] or C.AnimationSpeed.Normal
  local success,message
  if action=="move" and type(r.unit)=="string" and type(r.tile)=="string" then success,message=M.move(current,commander,r.unit,r.tile)
+ elseif action=="moveGroup" and type(r.units)=="table" and type(r.tile)=="string" then
+  success,message=M.moveGroup(current,commander,r.units,r.tile)
  elseif action=="attack" and type(r.unit)=="string" and type(r.target)=="string" then success,message=M.attack(current,commander,r.unit,r.target)
  elseif action=="recruit" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.recruit(current,commander,r.city,r.kind)
  elseif action=="build" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.build(current,commander,r.city,r.kind)
  elseif action=="end" then
   local enemy=current.opponentFaction
   M.begin(current,enemy)
-  task.wait(.65)
   local actions=AI.run(current)
   if not current.result then
    current.turn+=1
@@ -77,7 +80,12 @@ local function process(player,r)
   else message=C.Factions[enemy].name.." seized "..current.cities[current.playerCapital].name.."." end
   success=true
  else success=false;message="Unknown or malformed order." end
- if success then renderer:update(current) end
+ if success then
+  local strike=action=="attack" and current.events[1] or nil
+  local playback=action=="end" and math.min(speed,C.AnimationSpeed.Fast) or speed
+  local windup=renderer:update(current,current.events,strike,playback)
+  if strike then combatCue:FireClient(player,current.matchId,strike,windup,playback) end
+ end
  return response(success,message)
 end
 remote.OnServerInvoke=function(player,r)

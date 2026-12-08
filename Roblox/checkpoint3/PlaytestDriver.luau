@@ -21,10 +21,12 @@ local function distances(state,goal)
  return dist
 end
 
-function driver.run(mode)
+function driver.run(mode,speed)
  local response=remote:InvokeServer({action="status"})
  local state=assert(response.state,"Start a campaign first")
  local player=state.playerFaction
+ local started=os.clock()
+ local timings={}
  local totals={moves=0,attacks=0,recruits=0,builds=0,turns=0}
  local function send(action,args)
   task.wait(.11)
@@ -32,7 +34,13 @@ function driver.run(mode)
   args.action=action
   args.matchId=state.matchId
   args.turn=state.turn
+  args.speed=speed
+  local before=os.clock()
   local reply=remote:InvokeServer(args)
+  if reply.ok then
+   timings[action]=timings[action] or {}
+   table.insert(timings[action],(os.clock()-before)*1000)
+  end
   state=assert(reply.state,reply.message)
   return reply.ok
  end
@@ -86,6 +94,14 @@ function driver.run(mode)
  end
  totals.result=state.result or "unfinished"
  totals.turn=state.turn
+ totals.seconds=os.clock()-started
+ totals.timing={}
+ for action,samples in pairs(timings) do
+  table.sort(samples)
+  local sum=0
+  for _,value in ipairs(samples) do sum+=value end
+  totals.timing[action]={count=#samples,mean=sum/#samples,p95=samples[math.ceil(.95*#samples)]}
+ end
  return totals
 end
 

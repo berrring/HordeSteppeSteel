@@ -1,6 +1,8 @@
 local C=require(game.ReplicatedStorage.HordeShared.Config)
 local S=require(script.Parent.UISkin)
+local Audio=require(script.Parent.CampaignAudio)
 local Portrait=require(script.Parent.Portrait)
+local Stage=require(script.Parent.FeatureStage)
 local Front={}
 local BOLD=Enum.Font.GothamBold
 
@@ -18,6 +20,25 @@ function Front.background(gui,name)
  gradient.Rotation=22
  gradient.Parent=bg
  return bg
+end
+local function stagePanel(parent,scene,size,position)
+ local art=S.frame(parent,"Eastern Frontier",size,position,Color3.new(1,1,1))
+ art.ClipsDescendants=true
+ S.round(art,10)
+ S.stroke(art,scene=="defeat" and S.Danger or S.Gold,.64)
+ local gradient=Instance.new("UIGradient")
+ gradient.Color=scene=="defeat" and ColorSequence.new(Color3.fromHex("664D47"),Color3.fromHex("273439"))
+  or ColorSequence.new(Color3.fromHex("728477"),Color3.fromHex("C39763"))
+ gradient.Rotation=84
+ gradient.Parent=art
+ local sun=S.frame(art,"Horizon light",UDim2.fromScale(.27,.27),UDim2.fromScale(.56,.16),
+  scene=="defeat" and Color3.fromHex("D19B82") or Color3.fromHex("FBDDA6"))
+ sun.BackgroundTransparency=.20
+ S.round(sun,100)
+ local disc=Instance.new("UIAspectRatioConstraint")
+ disc.Parent=sun
+ Stage.mount(art,scene)
+ return art
 end
 function Front.panel(bg,name,w,h)
  local p=S.frame(bg,name,UDim2.new(1,-22,1,-18),UDim2.fromScale(.5,.5),S.Panel)
@@ -56,21 +77,10 @@ function Front.menu(gui,options)
  local p=Front.panel(bg,"Campaign Setup",setup and 720 or 780,setup and (options.skirmish and 475 or 330) or 455)
  local narrow=gui.AbsoluteSize.X<550
  if not setup then
-  local art=S.frame(p,"Eastern Frontier",UDim2.new(narrow and .43 or .52,-12,1,-22),
-   UDim2.new(narrow and .57 or .48,0,0,11),Color3.fromHex("333D2D"))
-  S.round(art,11)
-  local light=Instance.new("UIGradient")
-  light.Color=ColorSequence.new(Color3.fromHex("A9AD7A"),Color3.fromHex("444838"))
-  light.Rotation=92
-  light.Parent=art
-  local crest=S.frame(art,"Medallion",UDim2.fromScale(.86,.65),UDim2.fromScale(.07,.15),Color3.fromHex("222F28"))
-  S.round(crest,100)
-  S.stroke(crest,S.Gold,.70)
-  Portrait.show(art,"Steppe Archer","HorseArcher",UDim2.fromScale(1.04,.83),UDim2.fromScale(-.02,.05),"◆",true)
-  local legend=label(art,"Caption","MONGOL HORSE ARCHER",UDim2.new(1,-9,.15,0),UDim2.fromScale(0,.85),10,S.Gold,BOLD)
-  legend.TextXAlignment=Enum.TextXAlignment.Center
-  local body=compact and textScroller(p,"MenuContent",6,252) or p
-  local left=narrow and .57 or .48
+  stagePanel(p,"title",UDim2.new(narrow and .47 or .54,-12,1,-22),
+   UDim2.new(narrow and .53 or .46,0,0,11))
+  local body=compact and textScroller(p,"MenuContent",6,307) or p
+  local left=narrow and .53 or .46
   local top=compact and 15 or 29
   local actions=compact and 138 or 229
   local brand=label(body,"Brand","HORDE",UDim2.new(left,-29,0,compact and 42 or 66),UDim2.fromOffset(15,top+13),49,S.Text,Enum.Font.Garamond)
@@ -84,6 +94,7 @@ function Front.menu(gui,options)
   S.button(body,"Continue","Continue checkpoint",UDim2.new(left,-30,0,38),UDim2.fromOffset(15,actions+46),options.continue,options.save)
   local msg=options.save and "Resume your checkpoint in this server session." or "No checkpoint saved in this server session."
   local banner=label(body,"Message",msg,UDim2.new(left,-30,0,34),UDim2.fromOffset(15,actions+88),11,S.Muted)
+  S.button(body,"Audio","Audio settings",UDim2.new(left,-30,0,36),UDim2.fromOffset(15,actions+126),options.audio)
   return bg,banner
  end
  local row=compact and 65 or 75
@@ -140,15 +151,51 @@ function Front.menu(gui,options)
  return bg,banner
 end
 
-function Front.dialog(gui,name,panelName,heading,copy,actions)
+function Front.dialog(gui,name,panelName,heading,copy,actions,scene)
  local bg=Front.background(gui,name)
- local p=Front.panel(bg,panelName,432,330)
+ local p=Front.panel(bg,panelName,scene and 720 or 432,scene and 375 or 330)
  local body=textScroller(p,"Content",5,100+#actions*47+4)
- label(body,"Title",heading,UDim2.new(1,-30,0,35),UDim2.fromOffset(15,8),26,S.Text,Enum.Font.Garamond)
- local info=label(body,"Message",copy,UDim2.new(1,-30,0,49),UDim2.fromOffset(15,47),13,S.Muted)
+ if scene then
+  body.Size=UDim2.new(.55,-6,1,-5)
+  stagePanel(p,scene,UDim2.new(.45,-10,1,-20),UDim2.new(.55,0,0,10))
+ end
+ label(body,"Title",heading,UDim2.new(1,-30,0,39),UDim2.fromOffset(15,8),scene and 23 or 26,
+  scene=="defeat" and S.Danger or scene=="victory" and S.Gold or S.Text,Enum.Font.Garamond)
+ local info=label(body,"Message",copy,UDim2.new(1,-30,0,49),UDim2.fromOffset(15,47),12,S.Muted)
  for i,action in ipairs(actions) do
   S.button(body,action[1],action[2],UDim2.new(1,-30,0,40),UDim2.fromOffset(15,98+(i-1)*47),action[3],action[4],i==1)
  end
  return bg,info
+end
+function Front.audio(gui,onBack)
+ local bg=Front.background(gui,"AudioSettings")
+ local p=Front.panel(bg,"Mixer",420,284)
+ local body=textScroller(p,"Content",6,266)
+ label(body,"Title","Audio settings",UDim2.new(1,-30,0,35),UDim2.fromOffset(15,8),26,S.Text,Enum.Font.Garamond)
+ for i,bus in ipairs({"Music","Effects"}) do
+  local name=bus=="Music" and "Music" or "Effects and ambience"
+  local y=50+(i-1)*78
+  local level=label(body,bus,name,UDim2.new(1,-32,0,23),UDim2.fromOffset(15,y),13,S.Text,BOLD)
+  local mute
+  local function refresh()
+   local volume,muted=Audio.level(bus)
+   level.Text=("%s  ·  %d%%"):format(name,math.round(volume*100))
+   mute.Text=muted and "Unmute" or "Mute"
+  end
+  for j,step in ipairs({-.1,.1}) do
+   S.button(body,bus..(j==1 and "Down" or "Up"),j==1 and "− 10%" or "+ 10%",
+    UDim2.new(.22,-6,0,33),UDim2.new((j-1)*.22,15,0,y+27),function()
+    Audio.adjust(bus,step)
+    refresh()
+   end)
+  end
+  mute=S.button(body,bus.."Mute","Mute",UDim2.new(.56,-22,0,33),UDim2.new(.44,15,0,y+27),function()
+   Audio.mute(bus)
+   refresh()
+  end)
+  refresh()
+ end
+ S.button(body,"Back","Back",UDim2.new(1,-32,0,36),UDim2.fromOffset(15,220),onBack,true,true)
+ return bg
 end
 return Front

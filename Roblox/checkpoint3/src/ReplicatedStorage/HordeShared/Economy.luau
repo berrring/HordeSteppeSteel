@@ -1,6 +1,19 @@
 local C=require(game.ReplicatedStorage.HordeShared.Config)
 local B=require(game.ReplicatedStorage.HordeShared.Board)
 local E={}
+function E.cityIncome(city)
+ local yield={gold=0,food=0,wood=0}
+ if city.owner=="neutral" then return yield end
+ yield.gold=city.capital and 6 or 4
+ yield.food=4
+ yield.wood=3
+ for _,kind in ipairs(C.BuildingOrder) do
+  if city.buildings[kind] then
+   for key,value in pairs(C.Buildings[kind].income or {}) do yield[key]+=value end
+  end
+ end
+ return yield
+end
 function E.afford(s,f,cost)
  for _,key in ipairs(C.ResourceOrder) do
   local missing=(cost[key] or 0)-s.resources[f][key]
