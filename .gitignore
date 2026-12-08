@@ -22,3 +22,6 @@ Thumbs.db
 test_save.json
 savegame.json
 *.rbxl.lock
+*.rbxlx.lock
+*.rbxm.lock
+*.rbxmx.lock
