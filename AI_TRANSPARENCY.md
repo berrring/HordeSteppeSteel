@@ -1,114 +1,45 @@
 # AI Transparency Log — Horde: Steppe & Steel
 
-This document records all AI-assisted engineering and design work across Team Arsenal. Every team member must log AI usage, personal reviews, manual modifications, and testing procedures for their assigned subsystem.
+This log separates recorded human-authored Git changes from code and assets generated or substantially implemented with AI assistance. Git author metadata verifies who was recorded as an author. It does not prove who typed every line, reviewed it, or ran a test.
 
----
+## Historical Godot work
 
-## Log Entry Template
+| Date and recorded contributor | AI assistance in the project record | Recorded output and checks | Human review status |
+| --- | --- | --- | --- |
+| 2026-11-03 · Team Arsenal | Antigravity is named for architecture and technical validation work. | Blueprint, decision log and AI log. The historical entry reports Godot checks. | These review claims are historical project statements and have not been independently reproduced in this audit. |
+| 2026-11-04 · Ayaz | Antigravity assistance is documented for the economy service and HUD. | Godot economy, campaign HUD, theme and tests. Earlier project notes report 20 economy and 86 gameplay checks. | Git history records an Ayaz-authored commit. Current personal review and test execution require the student's confirmation. |
+| 2026-11-04 to 2026-11-06 · Multiple contributors | Antigravity and Codex work is documented in the archived project. | Earlier project notes report campaign repairs and test runs. | The historical Godot repair entry did not identify a single human owner. That uncertainty is retained. |
 
-```markdown
-### Entry: [Subsystem / Feature Name]
-- **Team Member:** [Aziret / Ayaz / Iskender / Alen]
-- **Date:** [YYYY-MM-DD]
-- **AI Tool Used:** [e.g. Antigravity / Claude / Gemini]
-- **Assistance Scope:** [Architecture design / code drafting / refactoring / test writing]
-- **Generated Output:** [Describe classes, methods, or documents drafted with AI]
-- **Student Review & Manual Modifications:** [Explain what you verified, corrected, or rejected]
-- **Testing Procedure:** [Command line, unit test, or in-engine demonstration used to verify]
-```
+## Roblox checkpoint recovery and core implementation
 
----
+| Date | AI contribution | Evidence and recorded tests | Human review status |
+| --- | --- | --- | --- |
+| 2026-11-25 to 2026-12-03 | Codex performed the documented playable-campaign recovery and generated substantial server, client, art adaptation, test, and packaging changes. This included work across the command flow, campaign rules, user interface and board presentation. | Commits and production-source diffs are in Git history. Existing Roblox records describe client turns and server rule checks. | Git history also records earlier contributor-authored Roblox work by team members. The full amount of each person's manual implementation and review needs their confirmation. |
+| 2026-12-03 | Codex used Roblox Studio MCP for the checkpoint review and documentation. | The repository includes Studio checklist results and separate victory and defeat recordings. | Classmate feedback, another-computer opening and instructor access are not established by automated checks. |
 
-## Team Entries
+## Blender art and Checkpoint 3
 
-### Entry: Checkpoint 4 Architecture & Technical Validation
-- **Team Member:** Team Arsenal (Aziret, Ayaz, Iskender, Alen)
-- **Date:** 2026-11-03
-- **AI Tool Used:** Antigravity (Advanced Agentic Coding)
-- **Assistance Scope:** Technical audit, risk validation, file ownership matrix, combat formula reconciliation, and implementation blueprint.
-- **Generated Output:** `IMPLEMENTATION_BLUEPRINT.md`, `DECISION_LOG.md`, `AI_TRANSPARENCY.md`.
-- **Student Review & Manual Modifications:**
-  - Verified 74/74 test baseline using Godot 4.7.2 console.
-  - Corrected combat math to preserve exact `game_manager.gd` calculations without arbitrary coefficients.
-  - Corrected bridge spawning coordinates to satisfy `pos1.x * pos2.x < 0` and midpoint constraints.
-  - Enforced strict five-color palette across all UI states and materials.
-- **Testing Procedure:** Executed `godot --headless -s scripts/tests/test_godot_gameplay.gd` (74/74 passing).
+| Date | AI contribution | Evidence and recorded tests | Human review status |
+| --- | --- | --- | --- |
+| 2026-12-06 | Codex used Blender and Roblox Studio MCP to prepare and integrate the Eastern Frontier kit, campaign extensions, tutorial, interface and selection work. | Blender source, GLB exchange files, Studio place and interface evidence are linked from [the visual sandbox](Roblox/visual-sandbox/README.md) and [CP3 build notes](Roblox/checkpoint3/README.md). | The project owner approved the art direction. Four independent classmate sessions are pending. |
+| 2026-12-06 to 2026-12-07 | Codex implemented significant parts of performance, combat presentation, group orders, settlement, audio and final visual updates. | Matching place/source and available Studio tests, screenshots and recordings are listed in [CP3 manual testing](Roblox/checkpoint3/MANUAL_TESTING.md), [performance](Roblox/checkpoint3/PERFORMANCE.md), [audio](Roblox/checkpoint3/AUDIO.md) and [visual polish](Roblox/checkpoint3/VISUAL_POLISH.md). | These are documented development checks, not proof that every device, account or player experience was tested. Physical-device performance and classmate testing remain open. |
 
-### Entry: Economy Validation Service & Themed Campaign HUD
-- **Team Member:** Ayaz
-- **Date:** 2026-11-04
-- **AI Tool Used:** Antigravity (Advanced Agentic Coding)
-- **Assistance Scope:** Implementation of stateless `EconomyManager`, dynamic HUD button state reflection, 5-color palette theme resource generation, and dedicated test suite.
-- **Generated Output:** `HordeGodot/scripts/core/economy_manager.gd`, `HordeGodot/scripts/ui/campaign_hud.gd`, `HordeGodot/assets/theme/game_theme.tres`, `HordeGodot/scripts/tests/test_economy_validation.gd`.
-- **Student Review & Manual Modifications:**
-  - Verified building costs, incomes, and defense bonuses against authoritative source in `campaign_controller.gd`.
-  - Added strict uniqueness check preventing duplicate building construction in any province.
-  - Implemented dynamic HUD button updates (`update_actions_state()`) connected to province selection and resource updates.
-  - Verified StyleBoxFlat overrides for normal, hover, pressed, and disabled (0.40 alpha) states matching 5-color palette.
-- **Testing Procedure:** Executed `godot --headless --path HordeGodot -s scripts/tests/test_economy_validation.gd` (20/20 passing) and full regression `scripts/tests/test_godot_gameplay.gd` (86/86 passing).
+## Documentation and release preparation
 
-### Entry: Historical Godot campaign repair
+- **2026-12-07–08 · Codex.** Reviewed checkpoint sources and evidence, prepared CP1–3 hand-in links, wrote a CP2-specific checklist, identified a frozen CP3 candidate, and prepared team and reviewer forms. Committed and pushed the package to GitHub main. See the checklists and [submission index](SUBMISSION_INDEX.md).
+- **Team-authored contributions.** Repository history records team contributions to earlier Godot and Roblox implementations. See the [Checkpoint 1 contribution record](Roblox/checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for examples, aliases and attribution limits. A commit identity alone does not verify every line's author or who ran its tests.
 
-- **Team Member:** Individual owner unconfirmed.
-- **Date:** 2026-11-05.
-- **AI Tool Used:** Codex.
+## Student review and test record
 
+Each team member should complete this section personally with their actual AI usage, manual edits, review and test evidence. Do not copy another person's entry or claim a test that was not performed.
 
-Codex inspected and reproduced missing friendly movement, non-adjacent attacks,
-duplicate construction and map/HUD desynchronization. Generated the campaign
-command validation, movement budgets, pending battle transactions, AI resource
-payments/development, save validation, HUD integration and regression suites.
-The main agent reviewed the implementation and an independent bounded reviewer
-identified modal recovery and completed-save issues, which were corrected.
-**Testing Procedure:** The historical log reports Godot 4.5.2 and nine engine suites. Other entries report a different Godot version. Confirm the archived environment before comparing these results. The recorded run includes multi-turn simulations for all
-six factions and rendered campaign/battle checks. **Student Review & Manual Modifications:** Human attribution was not recorded for this entry. Human playtesting remains
-necessary for subjective balance and pacing.
+| Team member | AI tool and date | Own generated or AI-assisted work | Manual changes or review actually performed | Test personally run and result |
+| --- | --- | --- | --- | --- |
+| Aziret | Pending | Pending | Pending | Pending |
+| Ayaz | Pending | Pending | Pending | Pending |
+| Iskender | Pending | Pending | Pending | Pending |
+| Alen | Pending | Pending | Pending | Pending |
 
-### Entry: Roblox checkpoint recovery, visual redesign and Frontier Skirmish
+## Current test coverage limits
 
-- **Team Member:** Team Arsenal project. Individual review pending.
-- **Date:** 2026-12-03.
-- **AI Tool Used:** OpenAI Codex with Roblox Studio MCP.
-- **Assistance Scope:** Guide cross-check, standalone recovery, turn guard and selection fixes, UI and art adaptations, optional faction selection and map polish.
-- **Generated Output:** Roblox standalone places, synchronized scripts, checklist, recordings, contribution/defense references and architecture updates.
-- **Student Review & Manual Modifications:** Independent team playtest, personal defense practice and attribution confirmation remain pending.
-- **Testing Procedure:** Studio client full turn and restart, server rules suites, full live win and loss recorded with results, plus all five skirmish starts and first turns.
-
-## Visual sandbox AI log
-
-Codex configured MCP for Blender, authored the original procedural Blender kit and 5×5 board, implemented the Roblox review place, and captured Studio evidence. The Blender script, source scene, GLB, and local Roblox place are documented in [The Eastern Frontier](Roblox/visual-sandbox/README.md). The project owner subsequently approved Eastern Frontier V2 for CP3 integration. Independent classmate review remains pending.
-
-For the second art pass, Codex expanded the terrain and villages, prepared the vertex-color GLB, imported the scene through Studio, and checked selection, framing, and frame timings. The original unit geometry and existing campaign were preserved.
-
-## Checkpoint 3 entry
-
-- **Date and person:** December 6, 2026. Codex, for Team Arsenal.
-- **Tools:** Blender 5.2.2, Roblox Studio 0.749, Roblox Studio MCP, and Codex.
-- **Scope and output:** Standard MeshPart campaign integration, seven new Blender miniatures, data-driven faction and map profiles, HUD and tutorial, group selection, combat presentation, Studio evidence, and playtest materials.
-- **Human review and edits:** The project owner approved the Eastern Frontier V2 direction. Independent Checkpoint 3 classmate sessions and balance feedback are pending.
-- **Testing:** Automated Studio replay using regular player commands, UI checks, server rule regressions, simulated phone layout, and desktop frame timing. See [verification notes](Roblox/checkpoint3/MANUAL_TESTING.md).
-
-### Checkpoint 3 performance follow-up
-
-- **Date and person:** December 6, 2026. Codex, for Team Arsenal.
-- **Tools and output:** Roblox Studio MCP, MicroProfiler, and Scene Analysis. Added decoration culling, hover overlay reuse, incremental renderer updates, and a reproducible benchmark harness.
-- **Review and testing:** Compared 12×12, 14×14, and 16×16 in Studio, reran campaign regressions, and verified the same-map restore. Independent device review remains pending. [Performance report](Roblox/checkpoint3/PERFORMANCE.md)
-
-### Checkpoint 3 interface follow-up
-
-- **Tools and attribution:** Codex and Roblox Studio MCP for Team Arsenal. This entry describes the revision documented in the December 6–7 integration and interface evidence. Individual student review is pending.
-
-- **AI-assisted work:** Implemented the bottom command dock, contextual cards, command tooltips, and campaign setup. Reused imported Blender meshes for unit and settlement portraits.
-- **Review and testing:** Captured before-and-after Studio screenshots and ran automated rules regressions. The test notes distinguish desktop input checks, simulator checks, and pending independent player sessions. [Verification notes](Roblox/checkpoint3/MANUAL_TESTING.md)
-
-### Checkpoint 3 final campaign passes
-
-- **Person and timing** Codex for Team Arsenal. Combat, pacing, settlement, audio and final art were in the December 7 audited working copy.
-- **Tools and output** Codex, Blender and Roblox Studio MCP. Changes and evidence cover group orders, presentation, audio and synchronized Luau and place files. [Candidate and tests](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md).
-- **Human review** Individual student review, edits and peer execution are pending.
-
-### Checkpoint compliance preparation
-
-- **Person and date** Codex, December 7–8, 2026. Individual student review is pending.
-- **Tools and output** Git, Python, Node.js, Studio MCP and Codex. Reconciled source/build paths, archived the root prototype and prepared evidence and reviewer forms.
-- **Testing** The [CP2 ten-step checklist](Roblox/MANUAL_CHECKLIST.md) lists the Studio verification methods and actual results. Classmate and external results remain pending.
+Existing records cover named scripted rules, Studio campaign scenarios and captured flows. They do not show that every feature, screen size, device, Roblox account or human play style was tested. The four classmate sessions, five observed usability findings, balance response, physical-device checks and cross-account asset access are pending in [the human task checklist](HUMAN_TASKS.md).

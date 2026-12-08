@@ -1,6 +1,6 @@
 # Horde: Steppe & Steel submission index
 
-The three checkpoints are separate places. Use the named build for each review. The local publication package contains CP3 candidate **CP3-RC1**. GitHub main still serves the previous CP3 revision until publication is approved and verified.
+The three checkpoints are separate places. Use the named build for each review. GitHub main contains CP3 candidate **CP3-RC1**.
 
 | Checkpoint | Open in Studio | Production source | Test results and demo |
 | --- | --- | --- | --- |
@@ -18,5 +18,5 @@ The three checkpoints are separate places. Use the named build for each review. 
 ## Documentation and hand-in evidence
 
 - [Process Document v1](Roblox/PROCESS.md) · [Technical blueprint and owners](IMPLEMENTATION_BLUEPRINT.md) · [Decision Log](DECISION_LOG.md) · [AI use and human review records](AI_TRANSPARENCY.md) · [Asset credits and permissions](Roblox/checkpoint3/ASSET_CREDITS.md).
-- [Rubric audit](CHECKPOINT_AUDIT.md) · [Remaining human tasks](HUMAN_TASKS.md) · [Team, peer, Swap Review and external access forms](Roblox/HUMAN_EVIDENCE_FORMS.md).
+- [Remaining human tasks](HUMAN_TASKS.md) · [Team, peer, Swap Review and external access forms](Roblox/HUMAN_EVIDENCE_FORMS.md).
 - [Historical Godot reference](legacy/godot-reference/README.md) · [Retired Python prototype](legacy/python-prototype/README.md) · [Optional Frontier Skirmish build](Roblox/FrontierSkirmish.rbxl).
