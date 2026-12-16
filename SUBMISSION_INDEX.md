@@ -1,12 +1,13 @@
 # Horde: Steppe & Steel submission index
 
-The three checkpoints are separate places. Use the named build for each review. GitHub main contains CP3 candidate **CP3-RC1**.
+Checkpoints 1–3 remain preserved as separate academic places. Checkpoint 4 is the release-candidate and defense rehearsal for Horde 2.0 Alpha. GitHub `main` contains Alpha at commit `174631f` (verified December 16, 2026). The Alpha is not a replacement for the frozen CP3-RC1 reference.
 
 | Checkpoint | Open in Studio | Production source | Test results and demo |
 | --- | --- | --- | --- |
 | CP1 · Stable loop | [Checkpoint1.rbxl](Roblox/Checkpoint1.rbxl) | [Authored campaign](Roblox/checkpoint1/src) | [Ten-step results](Roblox/checkpoint1/docs/CHECKPOINT_1_MANUAL_TESTS.md), [server validation record](Roblox/checkpoint1/docs/Checkpoint1-Security.md), [full-turn clip](Roblox/checkpoint1/docs/evidence/Final-Build-Opening.mp4), [demo route and limits](Roblox/checkpoint1/CP1_HAND_IN.md) |
 | CP2 · Combat and AI | [Checkpoint2.rbxl](Roblox/Checkpoint2.rbxl) | [Expanded rules](Roblox/src) | [Ten-step results](Roblox/MANUAL_CHECKLIST.md), [victory clips, defeat, and immutable release reference](Roblox/CP2_HAND_IN.md) |
 | CP3 · Playtest and balance | [Checkpoint3.rbxlx](Roblox/Checkpoint3.rbxlx) | [Eastern Frontier campaign](Roblox/checkpoint3/src) | [Frozen candidate](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md), [Studio results](Roblox/checkpoint3/MANUAL_TESTING.md), [playtest forms](Roblox/checkpoint3/PLAYTEST.md), [performance](Roblox/checkpoint3/PERFORMANCE.md) |
+| CP4 · Release candidate and defense | [Horde-2.0-Alpha.rbxlx](Roblox/Horde-2.0-Alpha.rbxlx) | [Alpha campaign source](Roblox/checkpoint3/src) | [Release checklist and status](Roblox/CHECKPOINT4_RELEASE.md), [QA record](Roblox/checkpoint3/ALPHA_QA.md), [six-minute defense](Roblox/CHECKPOINT4_DEFENSE.md), [Roblox publishing copy](Roblox/PUBLISHING_COPY.md), [main branch](https://github.com/berrring/HordeSteppeSteel/tree/main) |
 
 ## Open and play
 

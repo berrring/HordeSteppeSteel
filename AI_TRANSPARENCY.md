@@ -1,6 +1,6 @@
 # AI Transparency Log — Horde: Steppe & Steel
 
-Most of the codebase was written by Team Arsenal (Aziret, Ayaz, Iskender, Alen) ourselves, with partial assistance from Codex (architecture/boilerplate, Blender/Roblox Studio MCP integration, and test/UI scaffolding). Independent team review and playtesting remain ongoing.
+This log separates recorded AI assistance from student authorship and review. Codex made substantial contributions to the Roblox campaign, integration, art pipeline, tests and documentation. Git commit identities and proposed subsystem ownership do not prove who personally wrote or reviewed each change. Each student must fill in their own review and test entry. Independent classmate playtests remain pending.
 
 ## Historical Godot work
 
@@ -28,6 +28,15 @@ Most of the codebase was written by Team Arsenal (Aziret, Ayaz, Iskender, Alen) 
 
 - **2026-12-07–08 · Codex.** Reviewed checkpoint sources and evidence, prepared CP1–3 hand-in links, wrote a CP2-specific checklist, identified a frozen CP3 candidate, and prepared team and reviewer forms. Committed and pushed the package to GitHub main. See the checklists and [submission index](SUBMISSION_INDEX.md).
 - **Team-authored contributions.** Repository history records team contributions to earlier Godot and Roblox implementations. See the [Checkpoint 1 contribution record](Roblox/checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for examples, aliases and attribution limits. A commit identity alone does not verify every line's author or who ran its tests.
+
+## Horde 2.0 Alpha and Checkpoint 4
+
+| Date | AI contribution | Evidence and recorded checks | Human review status |
+| --- | --- | --- | --- |
+| 2026-12-16 | Codex integrated the existing combat, economy, world presentation, and interface revisions in a separate Alpha place; updated Luau, packaging, and Blender composition files; removed temporary QA instrumentation from the saved place; and authored validation and release documentation. No gameplay features were intentionally added after the Dec 12 cutoff. | Commits `025d99f`, `d55dac2`, `7b117b1`, and `174631f`; [Alpha place/source parity and QA record](Roblox/checkpoint3/ALPHA_QA.md). Finalization parsed the place and compared all 19 embedded Luau scripts to source. Earlier Studio tests are explicitly labeled as earlier evidence. | A new live Studio run, second-account open, four classmate sessions, and the six-minute team rehearsal are not established by this work. Student review entries below remain pending. |
+| 2026-12-17 | Codex connected to the user's open Alpha in Studio, ran existing focused QA scripts and an automated legal-order campaign scenario, recorded two exact-Alpha clips, and prepared Checkpoint 4 release/defense and Roblox listing copy. No gameplay code or game feature was changed. | [Live QA and clip details](Roblox/checkpoint3/ALPHA_QA.md), [release checklist](Roblox/CHECKPOINT4_RELEASE.md), [publication copy](Roblox/PUBLISHING_COPY.md). The live scenario reached Mongol victory at turn 14; test counts and recording metadata are recorded in the QA file. | Automated Studio coverage only. No independent classmate test, second-account access check, public listing, physical-device test, or team defense rehearsal is claimed. Human review records below remain pending. |
+
+The four December 16 commits carry the local Git configuration identity `Aziret Rakhmanov`. Codex generated the changes described in this section. The author field reflects the local Git configuration and is not evidence that Aziret personally authored or reviewed each change. No historical commit was rewritten.
 
 ## Student review and test record
 

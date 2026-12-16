@@ -29,8 +29,8 @@ See [manual QA and evidence](MANUAL_TESTING.md), [performance measurements](PERF
 - Removed the temporary `AlphaEvidence` BindableFunction from the saved place.
 - Parsed the `.rbxlx` as XML after cleanup.
 - Compared each of the 19 embedded Luau sources against `checkpoint3/src`; all matched.
-- Verified the source and place are in the same unpushed worktree branch.
-- No Roblox Studio instances were connected during this pass. The place could not be reopened, played, profiled, or recaptured here.
+- Verified the source and place were synchronized in the `horde-2-alpha` worktree. The same commits were fast-forwarded to GitHub `main` on December 16, 2026.
+- No Roblox Studio instances were connected during the December 16 finalization pass. The place was not reopened, played, profiled, or recaptured in that pass.
 
 ## Remaining verification limits
 
@@ -44,4 +44,13 @@ See [manual QA and evidence](MANUAL_TESTING.md), [performance measurements](PERF
 
 ## Release status
 
-**Prepared for review, not release-verified.** The saved file and embedded source are present and synchronized. A clean Studio reopen and fresh final regression pass were blocked because the Roblox Studio MCP server exposed no connected instances during finalization. No GitHub push was performed.
+**Published candidate, awaiting final human and live checks.** The saved file and embedded source are present and synchronized. Roblox Studio MCP has not yet reported a connected instance for the Checkpoint 4 verification. The campaign must be reopened and tested from a fresh session before calling the release candidate verified.
+
+## Checkpoint 4 status — December 17, 2026
+
+- GitHub `main` and the Alpha integration worktree were last published at `174631f2c3d83a86eb5dd467a10ea42224804a84` before this documentation/evidence update. The owner confirmed that the Dec 16 Alpha commits package four previously approved stages. No gameplay feature changes were made in this Checkpoint 4 pass.
+- Opened the saved Alpha in Roblox Studio and started a fresh Mongol vs Rus 12×12 campaign, seed 1811. The live server accepted legal campaign orders through the existing command endpoint and returned Mongol victory at turn 14: 48 moves, 29 attacks, 12 recruits, and one build. This is an automated Studio scenario, not a human playtest or manual live demo.
+- During this session, 29 economy smoke checks, 19 client/server QA checks, 19 match smoke checks (12×12, 14×14, 16×16; multiple seeds), group movement checks, and active-victory/passive-defeat scenario checks passed. The in-Studio console showed `[HORDE] Campaign server ready.` with no other output during the observed final run.
+- New exact-Alpha evidence: [30-second fresh opening](evidence/cp4/Alpha-start-30s.mp4) and [30.028-second automated victory](evidence/cp4/Alpha-Mongol-victory.mp4), captured at 944×672 H.264 with audio stream, 0 capture drops, and no capture warnings. Victory clip SHA-256: `68CE844BA97955F95001DDE305CF1245F491D04BB8005EA82B41DC067D2550A5`.
+- The classmate playtest sheet remains blank, so top human-reported issues and peer balance evidence are unverified. A second authorized account is unavailable, so external opening, asset permissions and instructor access are not verified. Defense rehearsal and standalone-client performance testing are also pending.
+- The current Alpha has session-only checkpoints and no background music. Roblox Studio test success does not establish a public listing, a second-account opening, or physical-device performance.

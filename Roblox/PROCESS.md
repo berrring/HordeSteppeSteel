@@ -6,7 +6,7 @@ The optimization pass measured all three board sizes with Roblox MicroProfiler, 
 
 The interface revision puts army and settlement actions in a bottom dock. Recruitment and construction open horizontal card shelves, and the menu and cards share the campaign's imported mesh library. Screenshot comparisons and desktop and simulator checks are recorded with the build. [Interface verification](checkpoint3/MANUAL_TESTING.md)
 
-Checkpoint 3 is a separate build in `Checkpoint3.rbxlx`. The production art path is Blender → vertex-colored GLB → Studio 3D Importer → reusable MeshParts in the campaign asset library. The renderer clones those assets by terrain, faction, and unit role. The shared map profile defines supported sizes, river parameters, settlements, and objectives.
+Checkpoint 3 remains a separate academic build in `Checkpoint3.rbxlx`. The later Checkpoint 4 release candidate is `Horde-2.0-Alpha.rbxlx`; it packages the evolved campaign while preserving the earlier places. The production art path is Blender → vertex-colored GLB → Studio 3D Importer → reusable MeshParts in the campaign asset library. The renderer clones those assets by terrain, faction, and unit role. The shared map profile defines supported sizes, river parameters, settlements, and objectives.
 
 The server continues to validate currency and orders. The client handles the field guide, selection groups, and combat cues. The four additional civilization profiles are expansion data for the rules and renderer. The primary menu remains Mongol versus Rus.
 
@@ -20,7 +20,7 @@ Original process entry dated December 3, 2026. See the [submission index](../SUB
 - In Checkpoint 2, the player commands the Mongols against Rus on a 12×12 board.
 - The player moves armies, fights, recruits units and builds to fund later turns.
 - The server resolves orders, paid AI actions and capital victory or defeat.
-- The graded builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). Their requirements and evidence are listed in the [submission index](../SUBMISSION_INDEX.md). People-dependent checks are recorded in the [review forms](HUMAN_EVIDENCE_FORMS.md) and [CP3 playtest sheet](checkpoint3/PLAYTEST.md).
+- The preserved academic builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). The current Checkpoint 4 release candidate is [Horde 2.0 Alpha](Horde-2.0-Alpha.rbxlx). Requirements and evidence are listed in the [submission index](../SUBMISSION_INDEX.md). People-dependent checks are recorded in the [review forms](HUMAN_EVIDENCE_FORMS.md) and [CP3 playtest sheet](checkpoint3/PLAYTEST.md).
 
 ## 2. Team and roles
 
@@ -29,7 +29,7 @@ Original process entry dated December 3, 2026. See the [submission index](../SUB
 - **Iskender — combat and enemy AI.** Combat calculation, retreat rules and Rus decisions.
 - **Alen — map, camera and visuals.** Board presentation, crossing markers, models and camera.
 
-These are blueprint assignments. Each member still needs to confirm current ownership and review the systems they will defend. See the [CP1 contribution evidence](checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for recorded contributions.
+These are proposed subsystem assignments. Each member still needs to confirm current ownership and review the systems they will defend. They are not proof of individual authorship. See the [CP1 contribution evidence](checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for recorded contributions and the [AI log](../AI_TRANSPARENCY.md) for assistance disclosure.
 
 ## 3. Pipeline
 
@@ -78,7 +78,7 @@ Use the [unified credits and permissions table](checkpoint3/ASSET_CREDITS.md) fo
 
 ## 9. How to run
 
-Download the selected revision from the [submission index](../SUBMISSION_INDEX.md). Extract the ZIP, open that checkpoint's place in Roblox Studio, then press **Play → New campaign → Start campaign**. Select an army, move to a marked tile and end the turn. Use [CP3-RC1](checkpoint3/PLAYTEST_CANDIDATE.md) for classmate testing.
+Download the selected revision from the [submission index](../SUBMISSION_INDEX.md). Extract the ZIP, open that checkpoint's place in Roblox Studio, then press **Play → New campaign → Start campaign**. Select an army, move to a marked tile and end the turn. Use the [Horde 2.0 Alpha](Horde-2.0-Alpha.rbxlx) for the Checkpoint 4 defense; use [CP3-RC1](checkpoint3/PLAYTEST_CANDIDATE.md) as the frozen Checkpoint 3 peer-test reference.
 
 ## Architecture sketch
 
@@ -115,6 +115,10 @@ Camera and Scenery → client-only presentation
 5. Independent classmate balance and second-account checks remain open.
 6. Frontier Skirmish factions lack a separate human balance pass.
 7. CP3 physical-device performance and hosted audio access remain open. See [the performance report](checkpoint3/PERFORMANCE.md) and [candidate checks](checkpoint3/PLAYTEST_CANDIDATE.md).
+
+## Checkpoint 4 release and defense
+
+The Alpha place is in GitHub `main` at integration commit `174631f`. The exact build SHA-256 and remaining second-account and human-playtest gates are in [the Checkpoint 4 release checklist](CHECKPOINT4_RELEASE.md). The six-minute pitch, demo route, Q&A prompts, and practice sheet are in [the defense run sheet](CHECKPOINT4_DEFENSE.md). Exact-Alpha opening and automated victory clips are under `checkpoint3/evidence/cp4`; label the victory clip as automated rather than a human defense demo.
 
 ## One-minute CP2 demo and hand-in
 
