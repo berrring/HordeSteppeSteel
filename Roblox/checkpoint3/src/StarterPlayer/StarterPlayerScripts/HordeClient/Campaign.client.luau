@@ -33,17 +33,21 @@ local selected,tileId,cityId
 local pendingBuild,pendingAttack
 local attackColor=Color3.fromHex("FF9D81")
 local threatTile=Color3.fromHex("C35848")
-local moveColor=Color3.fromHex("57B6A2")
+local moveColor=Color3.fromHex("83CCC1")
+local occupiedColor=Color3.fromHex("B59D70")
+local unavailableColor=Color3.fromHex("73868E")
+local hexMask=game.ReplicatedStorage.FrontierDetails:WaitForChild("HexMask")
 local groupSelection={}
 local cityTab
 local tutorialStep=0
+local combatHintSeen=false
 local view
 local dockHeight=0
 local tutorialCopy={
- "Select a gold army on the map, or tap Next.",
- "Choose a teal tile to move. Select all to move several armies.",
- "End the turn and watch the Rus respond.",
- "You’re ready. Use a river crossing and capture Novgorod.",
+ "Capture Novgorod. Start by selecting a gold army.",
+ "Move onto a teal hex. Group all advances several armies together.",
+ "Open Build in Sarai. Farms grow food and population; building is optional.",
+ "End your turn to collect income and see the Rus respond.",
 }
 local legal,paths={},{}
 local hover
@@ -60,8 +64,9 @@ local activeLayers={}
 local visuals=Instance.new("Folder");visuals.Name="HordeSelectionLocal";visuals.Parent=workspace
 local outline=Instance.new("Highlight")
 outline.Name="Active army outline"
-outline.FillTransparency=1
-outline.OutlineTransparency=.25
+outline.FillTransparency=.91
+outline.FillColor=S.Gold
+outline.OutlineTransparency=.08
 outline.OutlineColor=S.Gold
 outline.DepthMode=Enum.HighlightDepthMode.Occluded
 outline.Enabled=false
@@ -80,7 +85,7 @@ local function keep(p) table.insert(activeLayers,p);return p end
 local banner
 local function note(t)
  message=t or message
- if mode=="game" and view then Atlas.status(view,message)
+ if mode=="game" and view then Atlas.status(view,message,true)
  elseif banner and banner.Parent then banner.Text=message end
 end
 local function tilePart(id)
@@ -152,16 +157,15 @@ local function hexOverlay(id,col,alpha,offset,role)
  if not p then
   p=table.remove(overlayPool)
   if not p then
-   p=Instance.new("Part")
+   p=hexMask:Clone()
    p.Anchored=true
-   p.TopSurface=Enum.SurfaceType.Smooth;p.BottomSurface=Enum.SurfaceType.Smooth
-   p.Shape=Enum.PartType.Cylinder;p.Material=Enum.Material.SmoothPlastic
+   p.Material=Enum.Material.SmoothPlastic
    p.CanQuery=false;p.CanTouch=false;p.CanCollide=false;p.CastShadow=false
   end
-  p.Name="Preview "..id
-  local scale=role=="selected" and .87 or role=="move" and .64 or role=="path" and .72 or .79
-  p.Size=Vector3.new(.039,t.Size.X*scale,t.Size.X*scale)
-  p.CFrame=(t.CFrame+Vector3.new(0,t.Size.Y/2+offset,0))*CFrame.Angles(0,0,math.pi/2)
+  p.Name=role.." "..id
+  local scale=role=="selected" and .95 or role=="move" and .94 or role=="path" and .93 or .90
+  p.Size=Vector3.new(t.Size.X*scale,.025,t.Size.Z*scale)
+  p.CFrame=t.CFrame+Vector3.new(0,t.Size.Y/2+offset,0)
   p.Color=col;p.Transparency=alpha
   p.Parent=visuals
   overlays[key]=p
@@ -195,25 +199,34 @@ local function renderHover(pathEnd)
  for key in pairs(usedOverlays) do if key:sub(1,5)=="path:" then usedOverlays[key]=nil end end
  local target=attackTiles[pathEnd]
  for _,record in pairs(attackTiles) do
-  record.part.Transparency=record==target and .08 or .25
+  record.part.Transparency=record==target and .38 or .63
  end
  if target then
   local result=Combat.calculate(state,state.units[selected],target.unit)
-  previewLabel=worldText(target.part,("−%d HP   ·   %d/%d left"):format(result.damage,result.hpAfter,target.unit.maxHp),
+  local outcome=result.defeated and "Rout" or result.retreated and "Retreat" or result.retreatBlocked and "Retreat blocked" or "Holds"
+  previewLabel=worldText(target.part,("−%d HP  ·  %s"):format(result.damage,outcome),
    attackColor,Vector3.new(0,3.6,0))
  end
  if not target and pathEnd and groupGoal(state.tiles[pathEnd]) and not cityId and not pendingAttack and not pendingBuild then
   local members=groupMembers()
   if #members>1 then
    local orders=B.groupMoves(state,members,state.tiles[pathEnd])
-   for _,move in ipairs(orders) do hexOverlay(move.tile,S.Teal,.20,.061,"path") end
+   for _,move in ipairs(orders) do hexOverlay(move.tile,S.Teal,.48,.061,"path") end
    if #orders>0 then
     local markerPart=hexOverlay(pathEnd,S.Gold,.54,.058,"path")
     if markerPart then previewLabel=worldText(markerPart,("%d armies advance"):format(#orders),S.Gold,Vector3.new(0,2,0)) end
    end
   elseif legal[pathEnd] then
    local from=pathEnd
-   while from and legal[from] do hexOverlay(from,S.Teal,.28,.061,"path");from=paths[from] end
+   while from and legal[from] do hexOverlay(from,S.Teal,.48,.061,"path");from=paths[from] end
+  end
+ end
+ if pathEnd and selected and not cityId and not target and pathEnd~=tileId
+  and not legal[pathEnd] and not usedOverlays["path:"..pathEnd] and not pendingBuild and not pendingAttack then
+  local hovered=state.tiles[pathEnd]
+  if hovered then
+   local occupied=hovered.unit~=nil
+   hexOverlay(pathEnd,occupied and occupiedColor or unavailableColor,occupied and .69 or .84,.065,"path")
   end
  end
  for key,p in pairs(overlays) do
@@ -241,13 +254,23 @@ local function renderHighlights(pathEnd)
    border.Adornee=ghost;border.FillColor=S.Gold;border.OutlineColor=S.Gold
    border.FillTransparency=.65;border.OutlineTransparency=.12
    border.DepthMode=Enum.HighlightDepthMode.Occluded;border.Parent=ghost
+   if pendingBuild=="market" then
+    local city=state.cities[cityId]
+    local asset=city.owner=="mongol" and "Ger" or C.Civilizations[city.owner].city
+    local pavilion=game.ReplicatedStorage.FrontierPortraits[asset]:Clone()
+    pavilion.Size*=.42
+    pavilion.CFrame=CFrame.new(position)*CFrame.Angles(0,slot.yaw,0)
+     *CFrame.new(-.22,.02+pavilion.Size.Y/2,.16)
+    pavilion.Anchored=true;pavilion.CanCollide=false;pavilion.CanTouch=false;pavilion.CanQuery=false
+    pavilion.CastShadow=false;pavilion.Transparency=.38;pavilion.Parent=ghost
+   end
    renderHover(nil)
    return
   end
   renderHover(nil)
   return
  end
- if tileId then hexOverlay(tileId,S.Gold,.48,.049,"selected") end
+ if tileId then hexOverlay(tileId,S.Gold,.62,.049,"selected") end
  local world=workspace:FindFirstChild("HordeWorld")
  local armies=world and world:FindFirstChild("Armies")
  local active=not cityId and selected and armies and armies:FindFirstChild(selected)
@@ -256,7 +279,7 @@ local function renderHighlights(pathEnd)
  if pendingAttack then
   local target=state.units[pendingAttack]
   if target then
-   local mark=hexOverlay(target.tile,threatTile,.04,.063,"target")
+   local mark=hexOverlay(target.tile,threatTile,.35,.063,"target")
    renderHover(nil)
    if mark then previewLabel=worldText(mark,"Attack target",attackColor,Vector3.new(0,3.4,0)) end
    return
@@ -266,13 +289,13 @@ local function renderHighlights(pathEnd)
   local member=state.units[id]
   if member and id~=selected then hexOverlay(member.tile,S.Gold,.73,.043,"group") end
  end
- for id in pairs(legal) do hexOverlay(id,moveColor,.46,.033,"move") end
+ for id in pairs(legal) do hexOverlay(id,moveColor,.73,.033,"move") end
  if selected then
   local u=state.units[selected]
   if u then
    for id,other in pairs(state.units) do
     if attackTarget(u,state.tiles[other.tile]) then
-     local target=hexOverlay(other.tile,threatTile,.25,.046,"attack")
+     local target=hexOverlay(other.tile,threatTile,.63,.046,"attack")
      if target then attackTiles[other.tile]={part=target,unit=other} end
     end
    end
@@ -330,9 +353,12 @@ local function gains(values,before)
  end
  return table.concat(changes," · ")
 end
-local function buildingBenefit(kind)
+local function buildingBenefit(kind,city)
  local def=C.Buildings[kind]
- return def.income and gains(def.income).." / turn" or ("+%d defense"):format(def.defense)
+ if not def.income then return ("+%d defense"):format(def.defense) end
+ local production=table.clone(def.income)
+ if city and def.terrain then production[def.terrain]+=Economy.terrainProduction(state,city)[def.terrain] end
+ return gains(production).." / turn"
 end
 local function flashTerritory(previous)
  local gained=0
@@ -369,12 +395,14 @@ local function flash(events,previous,action)
    local claimed=previous and previous.tiles[id].owner~=state.tiles[id].owner
    color=claimed and S.Gold or S.Teal
    if claimed and count==0 then copy="Territory secured" end
-  elseif e.kind=="attack" and action=="end" then
-   color=attackColor
-   copy="−"..e.damage.." HP"..(e.defeated and " · Routed" or e.result.retreated and " · Retreated" or "")
   elseif e.kind=="build" and action=="build" then
    position=slotAt(part,e.building)
-   copy=buildingBenefit(e.building)
+   copy=buildingBenefit(e.building,state.cities[state.tiles[id].city])
+  elseif e.kind=="develop" and (action=="develop" or action=="end") then
+   copy="Developed · "..C.SettlementLevels[e.level].name
+  elseif e.kind=="trade" and action=="trade" then
+   color=S.Teal
+   copy=gains(e.gain)
   elseif e.kind=="recruit" and action=="recruit" then
    local u=state.units[e.unit]
    color=S.Teal
@@ -388,29 +416,77 @@ local function flash(events,previous,action)
  end
 end
 
-combatCue.OnClientEvent:Connect(function(matchId,event,windup,playback)
+local attackStyle={
+ archer={color=S.Gold,spread=.42,count=3,weight=.07,length=.74},
+ light={color=Color3.fromHex("F5D39E"),spread=.38,count=2,weight=.09,length=1.25},
+ heavy={color=Color3.fromHex("F4A46E"),spread=.52,count=5,weight=.16,length=1.08},
+ spear={color=Color3.fromHex("B0E4E1"),spread=.36,count=3,weight=.07,length=1.42},
+ infantry={color=Color3.fromHex("F5EDD5"),spread=.57,count=3,weight=.11,length=.84},
+}
+local retreatColor=Color3.fromHex("EBC889")
+local function combatStroke(from,to,style,lifetime)
+ local delta=to-from
+ if delta.Magnitude<.01 then return end
+ local streak=marker(effects,from,Vector3.new(style.weight,style.weight,style.length),style.color)
+ streak.Name="Combat streak"
+ streak.CFrame=CFrame.lookAt(from,to)
+ streak.Transparency=.08
+ Tween:Create(streak,TweenInfo.new(lifetime,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
+  Position=to,Transparency=1,
+ }):Play()
+ task.delay(lifetime,function() streak:Destroy() end)
+end
+combatCue.OnClientEvent:Connect(function(matchId,event,windup,playback,enemy)
  if mode~="game" or not state or state.matchId~=matchId then return end
  local startTile,endTile=tilePart(event.from),tilePart(event.tile)
  if not startTile or not endTile then return end
  local origin,target=surface(startTile),surface(endTile)
- if playback>0 and event.result.range>1 then
-  local travel=.16*playback
+ local style=attackStyle[event.result.attackerKind] or attackStyle.infantry
+ local toward=Vector3.new(target.X-origin.X,0,target.Z-origin.Z).Unit
+ local across=Vector3.new(toward.Z,0,-toward.X)
+ if playback>0 and not enemy then Camera.encounter(origin,target,windup+.32) end
+ if playback>0 and event.result.range>1 and not enemy then
+  local travel=.19*playback
   task.delay(math.max(0,windup-travel),function()
    if mode~="game" or not state or state.matchId~=matchId then return end
    local start=origin+Vector3.new(0,2,0)
    local finish=target+Vector3.new(0,1.15,0)
-   local bolt=marker(effects,start,Vector3.new(.12,.12,.85),S.Gold)
    Audio.cue("bow")
-   bolt.CFrame=CFrame.lookAt(start,finish);bolt.Transparency=.02
-   Tween:Create(bolt,TweenInfo.new(travel,Enum.EasingStyle.Linear),{Position=finish}):Play()
-   task.delay(travel+.03,function() bolt:Destroy() end)
+   for index=-1,1 do
+    combatStroke(start+across*index*.48,finish+across*index*.26,style,travel)
+   end
   end)
  end
  task.delay(windup,function()
   if mode~="game" or not state or state.matchId~=matchId then return end
-  local outcome=event.defeated and " · Routed" or event.result.retreated and " · Retreated" or ""
   Audio.cue("impact")
-  pulseAt(target,S.Gold,"−"..event.damage.." HP"..outcome)
+  local outcome=event.defeated and "ROUTED" or event.result.retreated and "RETREAT"
+   or event.result.retreatBlocked and "RETREAT BLOCKED"
+  local color=event.defeated and attackColor or (event.result.retreated and retreatColor or style.color)
+  local anchor=marker(effects,target,Vector3.new(.06,.06,.06),color)
+  anchor.Name="Combat impact";anchor.Transparency=1
+  local label=worldText(anchor,("−%d HP%s"):format(event.damage,outcome and "  ·  "..outcome or ""),
+   color,Vector3.new(0,3.35,0),.98)
+  label.TextSize=outcome and 15 or 18
+  label.Size=UDim2.fromOffset(190,29)
+  task.delay(1,function() anchor:Destroy() end)
+  if playback>0 then
+   local center=target+Vector3.new(0,1.12,0)
+   for i=1,(enemy and math.min(2,style.count) or style.count) do
+    local offset=(i-(style.count+1)*.5)*style.spread
+    local side=across*offset
+    local destination=center+side+toward*(event.result.attackerKind=="spear" and 1.40 or .56)
+     +Vector3.new(0,.32+.16*i,0)
+    combatStroke(center+side*.36-toward*.63,destination,style,.24*playback+.07)
+   end
+   if event.result.retreated then
+    local retreatTile=tilePart(event.result.retreatTo)
+    if retreatTile then
+     local destination=surface(retreatTile)+Vector3.new(0,.63,0)
+     combatStroke(center,destination,{weight=.13,length=.91,color=retreatColor},.35*playback+.07)
+    end
+   end
+  end
  end)
 end)
 
@@ -425,6 +501,8 @@ request=function(action,data)
  if action=="end" then
   resetOverlays()
   note("Rus is taking its turn…")
+  local endButton=view and view.commands:FindFirstChild("EndTurn")
+  if endButton then endButton.Text="Rus turn…" end
  end
  local ok,r=pcall(function() return remote:InvokeServer(data) end)
  busy=false
@@ -436,6 +514,7 @@ request=function(action,data)
   resetOverlays()
   table.clear(groupSelection)
   tutorialStep=action=="start" and 1 or 0
+  combatHintSeen=false
   pendingBuild=nil;pendingAttack=nil;cityTab=nil;selected=nil;cityId=state.playerCapital;tileId=state.cities[cityId].tile
   Camera.configure(state.size,B.position(state.tiles[tileId].q,state.tiles[tileId].r))
   openGame()
@@ -444,9 +523,10 @@ request=function(action,data)
   for id in pairs(groupSelection) do if not state.units[id] then groupSelection[id]=nil end end
   if selected and r.ok and not cityId then tileId=state.units[selected].tile end
   local movement=action=="move" or action=="moveGroup"
-  if r.ok and previous and (movement or action=="build") then
+  if r.ok and previous and (movement or action=="build" or action=="develop") then
    local claimed=movement and flashTerritory(previous) or 0
-   Audio.cue(action=="build" and "build" or claimed>0 and "claim" or action=="moveGroup" and "march" or "move")
+   Audio.cue(action=="build" and "build" or action=="develop" and "develop"
+    or claimed>0 and "claim" or action=="moveGroup" and "march" or "move")
    local delta=inc and previousIncome and gains(inc,previousIncome) or ""
    local changes={}
    if claimed>0 then table.insert(changes,("+%d %s"):format(claimed,claimed==1 and "holding" or "holdings")) end
@@ -456,9 +536,13 @@ request=function(action,data)
   end
   if r.ok and movement and tutorialStep==2 then tutorialStep=3 end
   if r.ok and (movement or action=="attack" or action=="end") then followingArmy(action=="end") end
-  if r.ok and action=="end" and tutorialStep>0 then tutorialStep=tutorialStep==3 and 4 or 0 end
+  if r.ok and action=="end" and tutorialStep==4 then
+   tutorialStep=0
+   note(message.."  Cross the river and capture Novgorod.")
+  end
   redraw()
   if r.ok then
+   if action=="trade" then Audio.cue("trade") end
    if action=="recruit" then
     Audio.cue("recruit")
     for _,event in ipairs(state.events) do
@@ -466,9 +550,6 @@ request=function(action,data)
     end
    end
    if action=="end" then
-    for _,event in ipairs(state.events) do
-     if event.kind=="attack" then Audio.cue("impact");break end
-    end
     Audio.cue("turn")
    end
    flash(state.events,previous,action)
@@ -547,7 +628,7 @@ local function selectAll()
   end
  end
  if u then selectArmy(u);focus(tileId) end
- note("Group selected. Choose a land tile to advance.")
+ note(("Selected %d armies. Choose a land hex to advance together."):format(countGroup()))
  redraw()
 end
 local function nextArmy()
@@ -572,10 +653,11 @@ local function unitPanel(t,u)
  local friendly=u.faction==state.playerFaction
  local actions={}
  if friendly then
-  table.insert(actions,order("ToggleArmy",groupSelection[u.id] and "Remove" or "Group +",function()
+  table.insert(actions,order("ToggleArmy",groupSelection[u.id] and "Remove" or "Add to group",function()
    groupSelection[u.id]=not groupSelection[u.id] and true or nil
+   note(groupSelection[u.id] and "Army added. Select another friendly army to add it." or "Army removed from the group.")
    redraw()
-  end,true,"Toggle this army in the selection group. Orders still apply to the active army."))
+  end,true,"Group movement advances selected armies toward one hex. Attacks use the active army."))
  end
  if t.city then
   table.insert(actions,order("CityDetails","Settlement",function()
@@ -585,8 +667,9 @@ local function unitPanel(t,u)
  end
  Atlas.detail(view,{
   name=d.name,asset=C.Civilizations[u.faction].units[u.kind],
-  status=(friendly and "Active order" or "Enemy army").." · "..(not u.attacked and "Attack ready" or u.mp>0 and "Move ready" or "Spent"),
-  stats=string.format("HP %d/%d  ·  Move %d\nAtk %d  ·  Def %d  ·  Range %d",u.hp,u.maxHp,u.mp,d.attack,d.defense,d.range),
+  status=(friendly and ("%d move left"):format(u.mp) or "Enemy army").." · "
+   ..(not u.attacked and "Attack ready" or u.mp>0 and "Move ready" or "Spent"),
+  stats=string.format("HP %d/%d  ·  ATK %d  ·  DEF %d  ·  Range %d",u.hp,u.maxHp,d.attack,d.defense,d.range),
   hp=u.hp/u.maxHp,color=friendly and S.Teal or S.Danger,
  },actions)
 end
@@ -620,6 +703,10 @@ end
 
 local function showCityTab(tab)
  cityTab=tab
+ if tab=="build" and tutorialStep==3 then
+  tutorialStep=4
+  note("Check a building’s cost and income, or end your turn.")
+ end
  redraw()
 end
 
@@ -633,11 +720,65 @@ local function cityPanel(c,t)
   local slot=C.ConstructionSlots[kind]
   Atlas.detail(view,{
    name=d.name,asset=slot.asset,
-   status=c.name.." · "..slot.label,stats=buildingBenefit(kind).."\nCost: "..S.costHelp(d.cost),
+   status=c.name.." · "..slot.label,stats=buildingBenefit(kind,c).."\nCost: "..S.costHelp(d.cost),
   },{
    order("ConfirmBuild","Build",finishBuild,true,"Confirm construction at the marked slot (Enter).",true),
    order("CancelBuild","Cancel",function() pendingBuild=nil;redraw() end,true,"Close the placement preview."),
   })
+  return
+ end
+ if friendly and (cityTab=="economy" or cityTab=="market") then
+  local options={}
+  local market=cityTab=="market"
+  local level=Economy.level(c)
+  local nextLevel=C.SettlementLevels[level+1]
+  if nextLevel and not market then
+   local allowed,reason=Economy.canDevelop(state,state.playerFaction,c.id)
+   local benefit=gains(nextLevel.income,C.SettlementLevels[level].income).." / turn"
+   local requirement=("%d population · %d economic buildings"):format(nextLevel.population,nextLevel.buildings)
+   local entry=order("DevelopCity","Develop to "..nextLevel.name,function()
+    request("develop",{city=c.id})
+   end,allowed,reason or requirement)
+   entry.asset=asset
+   entry.cost=S.cost(nextLevel.cost)
+   entry.summary=benefit
+   entry.reason=reason and (reason.." "..benefit) or benefit
+   table.insert(options,entry)
+  end
+  if not market and not nextLevel then
+   local entry=order("MaxDevelopment","City complete",function() end,false,"This settlement has reached the highest tier.")
+   entry.cost=("Population %d/%d"):format(Economy.population(c),C.SettlementLevels[level].cap)
+   entry.summary="Production is included in next turn’s income."
+   table.insert(options,entry)
+  end
+  local online=Economy.silkRoad(state,state.playerFaction)
+  local route=order("SilkRoad","Silk Road",function() end,false)
+  route.cost=online and "+3 gold / turn" or "Route inactive"
+  route.summary=online and "Silk Road Ford is trading." or "Build a Market at Silk Road Ford and another owned settlement."
+  route.help=route.summary
+  table.insert(options,route)
+  if market and c.buildings.market then
+   for _,deal in ipairs(C.TradeOrders) do
+    local definition=C.TradeDeals[deal]
+    local allowed,reason=Economy.canTrade(state,state.playerFaction,c.id,deal)
+    local entry=order(deal,definition.name,function()
+     request("trade",{city=c.id,deal=deal})
+    end,allowed,reason or "One exchange per faction per turn.")
+    entry.cost=S.cost(definition.cost)
+    entry.summary="Receive "..gains(definition.gain)
+    entry.reason=reason or entry.summary
+    table.insert(options,entry)
+   end
+  elseif market then
+   local entry=order("MarketLocked","Market exchange",function() end,false,"Build a Market at Town level.")
+   entry.cost="Town required"
+   entry.summary="Swap 4 resources for 2."
+   table.insert(options,entry)
+  end
+  Atlas.shelf(view,c.name,options,
+   order("DevelopTab","Develop",function() showCityTab("economy") end,true,nil,not market),
+   order("MarketTab","Market",function() showCityTab("market") end,true,nil,market),
+   order("CloseShelf","Close",function() showCityTab(nil) end))
   return
  end
  if friendly and cityTab then
@@ -650,7 +791,7 @@ local function cityPanel(c,t)
    local allowed,reason=Economy.eligible(state,state.playerFaction,c.id,kind,cityTab)
    local summary
    if building then
-    summary=buildingBenefit(kind)
+    summary=buildingBenefit(kind,c)
    else
     summary=string.format("%d HP · %d ATK · %d range",d.hp,d.attack,d.range)
    end
@@ -675,13 +816,14 @@ local function cityPanel(c,t)
    order("CloseShelf","Close",function() showCityTab(nil) end))
   return
  end
- local income=Economy.cityIncome(c)
- local upgrades=0
- for _,kind in ipairs(C.BuildingOrder) do if c.buildings[kind] then upgrades+=1 end end
+ local income=Economy.cityIncome(state,c)
+ local level=C.SettlementLevels[Economy.level(c)]
+ local specialties=Economy.specializations(c)
  local actions={}
  if friendly then
   table.insert(actions,order("Recruit","Recruit",function() showCityTab("recruit") end))
   table.insert(actions,order("Build","Build",function() showCityTab("build") end))
+  table.insert(actions,order("Economy","Economy",function() showCityTab("economy") end))
  end
  if t.unit and state.units[t.unit] then
   table.insert(actions,order("SelectGarrison","Garrison",function()
@@ -690,9 +832,10 @@ local function cityPanel(c,t)
  end
  Atlas.detail(view,{
   name=c.name,asset=asset,
-  status=(c.capital and "Capital" or "Settlement").." · "..(profile and C.Factions[c.owner].name or "Neutral"),
-  stats=profile and ("%d gold · %d food · %d timber / turn\nDefense +%d · %d/%d built"):format(
-   income.gold,income.food,income.wood,Combat.cityDefense(c),upgrades,#C.BuildingOrder)
+  status=level.name.." · Pop "..Economy.population(c).."/"..level.cap
+   ..(profile and (" (+"..Economy.growth(c).."/turn)") or " · Neutral"),
+  stats=profile and ("%d gold · %d food · %d timber / turn\n%s · Defense +%d"):format(
+   income.gold,income.food,income.wood,#specialties>0 and table.concat(specialties,", ") or "Open economy",Combat.cityDefense(c))
    or "Move onto this tile to claim it.",
  },actions)
 end
@@ -705,12 +848,21 @@ redraw=function()
  local holdings=0
  for _,t in pairs(state.tiles) do if t.owner==state.playerFaction then holdings+=1 end end
  Atlas.top(view,state,inc,holdings,openPause)
- Atlas.guide(view,tutorialStep,tutorialCopy[tutorialStep],function() tutorialStep=0;redraw() end)
+ local guideAction
+ if tutorialStep==1 then guideAction=order("GuideArmy","Army",nextArmy)
+ elseif tutorialStep==3 then
+  guideAction=order("GuideBuild","Sarai",function()
+   if pendingBuild or pendingAttack then return end
+   cityId=state.playerCapital;tileId=state.cities[cityId].tile;selected=nil
+   focus(tileId);showCityTab("build")
+  end)
+ end
+ Atlas.guide(view,tutorialStep,tutorialCopy[tutorialStep],function() tutorialStep=0;redraw() end,guideAction)
  local blocked=(pendingAttack or pendingBuild) and "Confirm or cancel the current preview first."
  local groupCount=countGroup()
  Atlas.commands(view,state.turn,{
   order("NextArmy","Next army",nextArmy,not blocked,blocked or "Cycle to an army with orders remaining (Tab)."),
-  order("SelectAll",groupCount>0 and ("Clear ("..groupCount..")") or "Select all",function()
+  order("SelectAll",groupCount>0 and ("Clear group ("..groupCount..")") or "Group all",function()
    if groupCount>0 then table.clear(groupSelection);redraw() else selectAll() end
   end,not blocked,blocked or "Select friendly armies and click a land tile to advance together."),
   order("Focus","Focus",function() focus(tileId) end,tileId~=nil,"Center the camera on the selection (F)."),
@@ -745,6 +897,10 @@ redraw=function()
   end
  end
  renderHighlights(hover)
+ if tutorialStep==0 and not combatHintSeen and next(attackTiles) then
+  combatHintSeen=true
+  note("Coral hexes mark attack targets. Hover or tap to preview damage and retreat.")
+ end
 end
 openGame=function()
  mode="game";Camera.pause(false);clear()
@@ -832,7 +988,6 @@ local function mapSelect(id,picked,group,mouse)
   end
  end
  if group=="Armies" and state.units[picked] then
-  if not groupSelection[picked] then table.clear(groupSelection) end
   selectArmy(state.units[picked])
  elseif group=="Settlements" and t.city then
   tileId=id;cityId=t.city;selected=nil

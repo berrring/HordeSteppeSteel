@@ -17,7 +17,7 @@ function M.income(s,f)
  for _,id in ipairs(s.cityOrder) do
   local city=s.cities[id]
   if city.owner==f then
-   for key,value in pairs(Economy.cityIncome(city)) do out[key]+=value end
+   for key,value in pairs(Economy.cityIncome(s,city)) do out[key]+=value end
   end
  end
  for _,id in ipairs(s.order) do
@@ -79,6 +79,7 @@ function M.new(n,seed,faction,opponent,mapKey)
  s.playerCapital=map.playerCapital;s.enemyCapital=map.enemyCapital;s.objectives=table.clone(map.objectives)
  s.turn=1;s.active=player;s.serial=0;s.units={};s.unitOrder={};s.events={}
  s.resources={[player]=copy(C.Start),[rival]=copy(C.Start)}
+ s.tradeTurn={}
  s.stats={kills={[player]=0,[rival]=0},captures={[player]=0,[rival]=0},recruits={[player]=0,[rival]=0}}
  for _,p in ipairs({{player,s.playerCapital,profile},{rival,s.enemyCapital,enemy}}) do
   local f,city,side=table.unpack(p)
@@ -203,10 +204,37 @@ function M.build(s,f,cityId,kind)
  table.insert(s.events,{kind="build",tile=city.tile,building=kind,faction=f})
  return true,def.name.." constructed at "..city.name.."."
 end
+function M.develop(s,f,cityId)
+ local ok,reason=Economy.canDevelop(s,f,cityId)
+ if not ok then return false,reason end
+ local city=s.cities[cityId]
+ local nextLevel=Economy.level(city)+1
+ local definition=C.SettlementLevels[nextLevel]
+ pay(s,f,definition.cost)
+ city.level=nextLevel
+ city.built=s.turn
+ table.insert(s.events,{kind="develop",tile=city.tile,level=nextLevel,faction=f})
+ return true,city.name.." developed into a "..definition.name.."."
+end
+function M.trade(s,f,cityId,deal)
+ local ok,reason=Economy.canTrade(s,f,cityId,deal)
+ if not ok then return false,reason end
+ local definition=C.TradeDeals[deal]
+ pay(s,f,definition.cost)
+ for key,value in pairs(definition.gain) do s.resources[f][key]+=value end
+ s.tradeTurn=s.tradeTurn or {}
+ s.tradeTurn[f]=s.turn
+ table.insert(s.events,{kind="trade",tile=s.cities[cityId].tile,gain=definition.gain,faction=f})
+ return true,"Market exchange complete."
+end
 function M.begin(s,f)
  s.active=f
  local income=M.income(s,f)
  for k,v in pairs(income) do s.resources[f][k]+=v end
+ for _,id in ipairs(s.cityOrder) do
+  local city=s.cities[id]
+  if city.owner==f then city.population=Economy.population(city)+Economy.growth(city) end
+ end
  for _,id in ipairs(s.unitOrder) do
   local u=s.units[id]
   if u and u.faction==f then resetBudget(u) end

@@ -68,6 +68,8 @@ local function process(player,r)
  elseif action=="attack" and type(r.unit)=="string" and type(r.target)=="string" then success,message=M.attack(current,commander,r.unit,r.target)
  elseif action=="recruit" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.recruit(current,commander,r.city,r.kind)
  elseif action=="build" and type(r.city)=="string" and type(r.kind)=="string" then success,message=M.build(current,commander,r.city,r.kind)
+ elseif action=="develop" and type(r.city)=="string" then success,message=M.develop(current,commander,r.city)
+ elseif action=="trade" and type(r.city)=="string" and type(r.deal)=="string" then success,message=M.trade(current,commander,r.city,r.deal)
  elseif action=="end" then
   local enemy=current.opponentFaction
   M.begin(current,enemy)
@@ -84,7 +86,20 @@ local function process(player,r)
   local strike=action=="attack" and current.events[1] or nil
   local playback=action=="end" and math.min(speed,C.AnimationSpeed.Fast) or speed
   local windup=renderer:update(current,current.events,strike,playback)
-  if strike then combatCue:FireClient(player,current.matchId,strike,windup,playback) end
+  if strike then
+   combatCue:FireClient(player,current.matchId,strike,windup,playback,false)
+  elseif action=="end" then
+   local shown,count={},0
+   for index=#current.events,1,-1 do
+    local event=current.events[index]
+    if event.kind=="attack" and not shown[event.tile] then
+     shown[event.tile]=true
+     count+=1
+     combatCue:FireClient(player,current.matchId,event,(.32+(count-1)*.13)*playback,playback,true)
+     if count==4 then break end
+    end
+   end
+  end
  end
  return response(success,message)
 end

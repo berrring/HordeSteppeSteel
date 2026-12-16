@@ -118,7 +118,8 @@ function B.generate(n,seed,profile)
   local owner=site.role and profile[site.role] or "neutral"
   local name=site.name or C.Civilizations[owner].capital
   tile.terrain=site.terrain;tile.city=site.id
-  s.cities[site.id]={id=site.id,name=name,tile=tile.id,owner=owner,capital=site.role~=nil,buildings={}}
+  s.cities[site.id]={id=site.id,name=name,tile=tile.id,owner=owner,capital=site.role~=nil,
+   level=1,population=site.role and 2 or 1,buildings={}}
   table.insert(s.cityOrder,site.id)
  end
  return s

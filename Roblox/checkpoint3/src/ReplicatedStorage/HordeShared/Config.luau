@@ -27,12 +27,26 @@ C.Units={
  spear={name="Spearman",asset="Mongol_Spearman",hp=20,attack=7,defense=4,move=3,range=1,cost={gold=7,food=5}},
  infantry={name="Infantry",asset="Mongol_Infantry",hp=20,attack=8,defense=3,move=3,range=1,cost={gold=8,food=6}},
 }
-C.BuildingOrder={"farm","lumber","fortress"}
+C.BuildingOrder={"farm","lumber","market","fortress"}
 C.Buildings={
- farm={name="Farm",cost={wood=7,gold=3},income={food=4}},
- lumber={name="Timber Camp",cost={wood=5,gold=4},income={wood=4}},
+ farm={name="Farm",cost={wood=7,gold=3},income={food=4},terrain="food",specialty="Farming"},
+ lumber={name="Timber Camp",cost={wood=5,gold=4},income={wood=4},terrain="wood",specialty="Timber"},
+ market={name="Market",cost={wood=8,gold=7},income={gold=2},terrain="gold",specialty="Commerce",minLevel=2},
  fortress={name="Fortress",cost={wood=12,gold=8},defense=2},
 }
+C.SettlementLevels={
+ {name="Village",cap=4,income={}},
+ {name="Town",cap=7,population=4,buildings=1,cost={gold=10,food=12,wood=8},income={gold=2,food=1}},
+ {name="City",cap=10,population=7,buildings=2,cost={gold=16,food=18,wood=12},income={gold=4,food=1,wood=1}},
+}
+C.TradeOrders={"buyFood","buyTimber","sellFood","sellTimber"}
+C.TradeDeals={
+ buyFood={name="Buy food",cost={gold=4},gain={food=2}},
+ buyTimber={name="Buy timber",cost={gold=4},gain={wood=2}},
+ sellFood={name="Sell food",cost={food=4},gain={gold=2}},
+ sellTimber={name="Sell timber",cost={wood=4},gain={gold=2}},
+}
+C.SilkRoad={site="crossroads",gold=3}
 C.Terrain={
  Plains={move=1,def=0,color=Color3.fromHex("91A66F"),height=.19,resource="food"},
  Steppe={move=1,def=0,color=Color3.fromHex("788D4D"),height=.26,resource="food"},
@@ -61,6 +75,7 @@ C.AssetScale=.76
 C.ConstructionSlots={
  farm={offset=Vector3.new(-.65,0,2.9),asset="Farm",scale=.88,yaw=.12,label="South field"},
  lumber={offset=Vector3.new(.45,0,-2.95),asset="Lumber",scale=.9,yaw=-.24,label="North timber yard"},
+ market={offset=Vector3.new(-2.36,0,2.87),asset="Supplies",scale=.92,yaw=.32,label="Southwest market court"},
  fortress={offset=Vector3.new(2.75,0,-1.15),asset="Palisade",scale=.52,yaw=.22,label="East gate"},
 }
 C.MapProfiles={

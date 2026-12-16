@@ -1,5 +1,6 @@
 local C=require(game.ReplicatedStorage.HordeShared.Config)
 local B=require(game.ReplicatedStorage.HordeShared.Board)
+local E=require(game.ReplicatedStorage.HordeShared.Economy)
 local M=require(script.Parent.Match)
 local A={}
 local function enemies(s,u)
@@ -86,10 +87,28 @@ function A.run(s)
  end
  if not s.result then
   for _,id in ipairs(s.cityOrder) do
-   if s.cities[id].owner==opponent then
-    if M.recruit(s,opponent,id,(profile.recruit or profile.start)[s.turn%2+1]) then count+=1 end
-    if threat and id==s.tiles[cap.id].city and M.build(s,opponent,id,"fortress") then count+=1
-    elseif M.build(s,opponent,id,s.turn%2==0 and "farm" or "lumber") then count+=1 end
+   local city=s.cities[id]
+   if city.owner~=opponent then continue end
+   local recruit=(profile.recruit or profile.start)[s.turn%2+1]
+   local defending=threat and city.tile==cap.id
+   local invested=false
+   if not defending and s.turn>=3 then
+    local resources=s.resources[opponent]
+    if city.buildings.market and resources.wood<8 and resources.gold>=12
+     and M.trade(s,opponent,id,"buyTimber") then count+=1 end
+    invested=M.develop(s,opponent,id)
+    if not invested and E.level(city)>=2 then invested=M.build(s,opponent,id,"market") end
+    if invested then count+=1 end
+   end
+   if M.recruit(s,opponent,id,recruit) then count+=1 end
+   if not invested then
+    if defending and M.build(s,opponent,id,"fortress") then count+=1
+    else
+     local terrain=E.terrainProduction(s,city)
+     local preferred=terrain.wood>0 and "lumber" or "farm"
+     local alternate=preferred=="farm" and "lumber" or "farm"
+     if M.build(s,opponent,id,preferred) or M.build(s,opponent,id,alternate) then count+=1 end
+    end
    end
   end
  end
