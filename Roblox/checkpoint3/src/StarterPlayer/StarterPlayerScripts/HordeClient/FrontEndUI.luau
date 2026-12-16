@@ -173,13 +173,14 @@ function Front.audio(gui,onBack)
  local body=textScroller(p,"Content",6,266)
  label(body,"Title","Audio settings",UDim2.new(1,-30,0,35),UDim2.fromOffset(15,8),26,S.Text,Enum.Font.Garamond)
  for i,bus in ipairs({"Music","Effects"}) do
-  local name=bus=="Music" and "Music" or "Effects and ambience"
+  local name=bus=="Music" and "Music" or "Effects"
+  local available=bus~="Music"
   local y=50+(i-1)*78
   local level=label(body,bus,name,UDim2.new(1,-32,0,23),UDim2.fromOffset(15,y),13,S.Text,BOLD)
   local mute
   local function refresh()
    local volume,muted=Audio.level(bus)
-   level.Text=("%s  ·  %d%%"):format(name,math.round(volume*100))
+   level.Text=available and ("%s  ·  %d%%"):format(name,math.round(volume*100)) or "Music · No track in this Alpha"
    mute.Text=muted and "Unmute" or "Mute"
   end
   for j,step in ipairs({-.1,.1}) do
@@ -187,12 +188,12 @@ function Front.audio(gui,onBack)
     UDim2.new(.22,-6,0,33),UDim2.new((j-1)*.22,15,0,y+27),function()
     Audio.adjust(bus,step)
     refresh()
-   end)
+   end,available)
   end
   mute=S.button(body,bus.."Mute","Mute",UDim2.new(.56,-22,0,33),UDim2.new(.44,15,0,y+27),function()
    Audio.mute(bus)
    refresh()
-  end)
+  end,available)
   refresh()
  end
  S.button(body,"Back","Back",UDim2.new(1,-32,0,36),UDim2.fromOffset(15,220),onBack,true,true)

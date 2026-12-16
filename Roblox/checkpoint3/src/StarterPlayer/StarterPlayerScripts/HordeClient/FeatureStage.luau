@@ -10,9 +10,9 @@ function Stage.mount(parent,scene)
  view.Size=UDim2.fromScale(1,1)
  view.BackgroundTransparency=1
  view.ImageTransparency=.66
- view.Ambient=scene=="defeat" and Color3.fromHex("9DA7B0") or Color3.fromHex("C4BFAC")
- view.LightColor=scene=="defeat" and Color3.fromHex("CFB8A1") or Color3.fromHex("FFF1C9")
- view.LightDirection=Vector3.new(-1,-1,-.6)
+ view.Ambient=scene=="defeat" and Color3.fromHex("AAB1BA") or Color3.fromHex("D6C9B0")
+ view.LightColor=scene=="defeat" and Color3.fromHex("D2C4B2") or Color3.fromHex("FFF0CB")
+ view.LightDirection=Vector3.new(-.68,-1,-.75)
  view.Parent=parent
  local world=Instance.new("WorldModel")
  world.Name="Miniatures"
@@ -20,6 +20,7 @@ function Stage.mount(parent,scene)
  for _,row in ipairs(Layout[scene]) do
   local name,x,y,z,scale,yaw=table.unpack(row)
   local original=storage.FrontierStage:FindFirstChild(name) or storage.FrontierPortraits:FindFirstChild(name)
+   or storage.FrontierDetails:FindFirstChild(name)
   local mesh=original:Clone()
   mesh.Size*=scale
   if name=="HorseArcher" then mesh.Size*=C.Art.unitShape.archer end
@@ -38,11 +39,11 @@ function Stage.mount(parent,scene)
   if sweep then sweep:Cancel() end
   local aspect=view.AbsoluteSize.X/math.max(view.AbsoluteSize.Y,1)
   local pull=math.clamp(.72/math.max(aspect,.4),1,1.52)
-  local target=Vector3.new(.25,-.30,-2.6)
-  local start=Vector3.new(11,10,16)*pull
-  local finish=Vector3.new(8,11,17)*pull
+  local target=scene=="title" and Vector3.new(.55,.23,-2.35) or Vector3.new(.47,.32,-1.85)
+  local start=Vector3.new(11.5,10,17)*pull
+  local finish=Vector3.new(7.8,11.4,18)*pull
   camera.CFrame=CFrame.lookAt(target+start,target)
-  sweep=Tween:Create(camera,TweenInfo.new(12,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),
+  sweep=Tween:Create(camera,TweenInfo.new(16,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),
    {CFrame=CFrame.lookAt(target+finish,target)})
   sweep:Play()
  end

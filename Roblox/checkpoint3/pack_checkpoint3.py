@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser()
 parser.add_argument("donor", type=Path)
-parser.add_argument("--output", type=Path, default=ROOT.parent / "Checkpoint3.rbxlx")
+parser.add_argument("--output", type=Path, default=ROOT.parent / "Horde-2.0-Alpha.rbxlx")
 args = parser.parse_args()
 tree = ET.parse(args.donor)
 root = tree.getroot()
@@ -59,7 +59,7 @@ stage = item(replicated,"Folder","FrontierStage")
 local_details = {"Grass","Glints","Reeds"}
 stage_assets = {"Meadow","Steppe","HillGround","River","Grove1","Grove2","Hills","Bridge","Glints"}
 portrait_assets = {
-    "Sarai", "Ger", "RusHall", "Hamlet", "Palisade", "Farm", "Lumber",
+    "Sarai", "Ger", "RusHall", "Hamlet", "Palisade", "Farm", "Lumber", "Supplies",
     "HorseArcher", "LightCavalry", "HeavyCavalry", "SpearGuard", "Infantry",
     "RusRetainer", "RusSpear", "ByzantineKeep", "SeljukCourt", "KhwarazmCitadel",
 }
@@ -91,11 +91,11 @@ for name, key in ASSETS.items():
         (portraits if name in portrait_assets else stage).append(thumbnail)
 
 lighting = root.find("Item[@class='Lighting']/Properties")
-for name, value in {"Brightness":"2.25", "ExposureCompensation":"0.21",
-                    "ShadowSoftness":"0.66", "TimeOfDay":"15:16:00"}.items():
+for name, value in {"Brightness":"2.13", "ExposureCompensation":"0.18",
+                    "ShadowSoftness":"0.88", "TimeOfDay":"16:02:00"}.items():
     next(prop for prop in lighting if prop.get("name")==name).text=value
-for name, rgb in {"Ambient":(.64,.65,.68), "OutdoorAmbient":(.68,.71,.75),
-                  "ColorShift_Top":(.13,.077,.032)}.items():
+for name, rgb in {"Ambient":(.66,.64,.60), "OutdoorAmbient":(.73,.70,.65),
+                  "ColorShift_Top":(.17,.11,.055)}.items():
     color = lighting.find(f"Color3[@name='{name}']")
     for component,value in zip(color,rgb):
         component.text=str(value)

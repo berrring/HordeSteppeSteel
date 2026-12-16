@@ -1,5 +1,6 @@
 local C = require(game.ReplicatedStorage.HordeShared.Config)
 local B = require(game.ReplicatedStorage.HordeShared.Board)
+local Economy = require(game.ReplicatedStorage.HordeShared.Economy)
 local Art = require(script.Parent.CampaignArt)
 local Tween = game:GetService("TweenService")
 local R = {}
@@ -8,13 +9,31 @@ local V = Vector3.new
 local P = C.Palette
 local GOLD = Color3.fromHex("DFC070")
 local CITY = V(-1.65,0,-.35)
-local GARRISON = V(2.0,0,1.08)
+local GARRISON = V(2.12,0,1.38)
 local TILE_SCALE = C.HexRadius/4.48
 local unitCode = {archer="HA",light="LC",heavy="HC",spear="SP",infantry="INF"}
 local unitAngle = {archer=.39,light=-.25,heavy=-.42,spear=.52,infantry=-.14}
+local strikePose = {
+ archer={pull=.35,reach=.24,lift=.16,tilt=-10,release=.11},
+ light={pull=.30,reach=1.48,lift=.32,tilt=12,release=.12},
+ heavy={pull=.56,reach=1.62,lift=.11,tilt=8,release=.17},
+ spear={pull=.27,reach=1.13,lift=.04,tilt=16,release=.12},
+ infantry={pull=.42,reach=1.02,lift=.24,tilt=20,release=.14},
+}
 local THREAT = Color3.fromHex("FFA88D")
-local WATERCOLOR=Color3.fromHex("96C7CB")
-local DIRT={Color3.fromHex("E7EDCF"),Color3.fromHex("F3EBD8"),Color3.fromHex("FBF4D8"),Color3.fromHex("E5EAD2")}
+local rgb=Color3.fromHex
+local groundTints={
+ Plains={rgb("DCE8B7"),rgb("F1E7C0"),rgb("CBD8B4"),rgb("F7ECD1")},
+ Steppe={rgb("E4D69D"),rgb("ECDCB0"),rgb("BFCB9A"),rgb("E9D8B1")},
+ Forest={rgb("AAC9B2"),rgb("C1D6B9"),rgb("B6CBB7")},
+ Hills={rgb("EBDEBE"),rgb("D7D2B6"),rgb("F6DEBD")},
+ Mountains={rgb("DDE5EE"),rgb("F2EEEE")},
+ Water={rgb("91BCBD"),rgb("9BC9C9"),rgb("80AFBC"),rgb("A2CACB")},
+ Ford={rgb("BBD6C8")},Bridge={rgb("A6C8C3")},
+}
+local function holdingTint(owner)
+ return owner=="mongol" and rgb("DBBA78") or owner=="rus" and rgb("AABED8") or C.Factions[owner].color
+end
 
 local function folder(parent,name)
  local f = Instance.new("Folder")
@@ -103,7 +122,7 @@ function R:reset(s)
  local details = folder(world,"Terrain")
  local first,last = B.position(0,0),B.position(s.size-1,s.size-1)
  local middle = (first+last)/2
- part(world,"Atlas backdrop",V(430,.15,430),CFrame.new(middle-V(0,2.15,0)),Color3.fromHex("3C5558"))
+ part(world,"Atlas backdrop",V(430,.15,430),CFrame.new(middle-V(0,2.15,0)),rgb("485A5B"))
  for _,id in ipairs(s.order) do
   local tile = s.tiles[id]
   local terrain = tile.terrain
@@ -118,23 +137,25 @@ function R:reset(s)
   mesh:SetAttribute("HasSettlement",tile.city~=nil)
   mesh.Parent = self.tileRoot
   self.tiles[id] = mesh
-  local index = (tile.q*113+tile.r*73+s.seed)%9
-  if terrain=="Water" or terrain=="Bridge" or terrain=="Ford" then
-   mesh.Color=WATERCOLOR
-  elseif terrain=="Steppe" or terrain=="Plains" or terrain=="Hills" then
-   mesh.Color=DIRT[index%#DIRT+1]
-  end
+  local index=bit32.bxor(tile.q*73856093,tile.r*19349663,s.seed)%97
+  local palette=groundTints[terrain]
+  local tint=palette[index%#palette+1]
+  mesh.Color=tint
+  mesh:SetAttribute("GroundTint",tint)
   local variants = C.Art.props[terrain]
   if terrain=="Bridge" or terrain=="Ford" then
-   local crossing = Art.mesh(variants[1],CFrame.new(point+V(0,.03,0)),terrain=="Bridge" and 1.33 or 1.05)
+   local crossing = Art.mesh(variants[1],CFrame.new(point+V(0,.035,0)),terrain=="Bridge" and 1.41 or 1.15)
+   crossing.Name=terrain=="Bridge" and "Timber crossing" or "Stone crossing"
+   crossing.Color=terrain=="Bridge" and rgb("F0D5AE") or rgb("E0E6D1")
    crossing.Parent = details
    nameplate(crossing,"Crossing",terrain=="Bridge" and "BRIDGE · 1" or "FORD · 2",P.snow,
-    UDim2.fromOffset(79,18),V(0,1.15,-1.45),82)
+    UDim2.fromOffset(83,19),V(0,1.30,-1.45),155)
   elseif not tile.city and variants and terrain~="Water" then
-   local size = terrain=="Forest" and (.89+index*.024) or .80
-   local shift = terrain=="Mountains" and V(0,0,0) or V(-1.65,0,-1.65)
-   local prop = Art.mesh(variants[index%#variants+1],CFrame.new(point+shift)*CFrame.Angles(0,index*.67,0),size)
-   prop.CastShadow = terrain~="Hills"
+   local size=(terrain=="Forest" and 1.03 or .85)+(index%7)*.038
+   local shift=terrain=="Mountains" and V(0,0,0) or V(-1.65+(index%3)*.5,0,-1.70+(index%4)*.38)
+   local prop=Art.mesh(variants[index%#variants+1],CFrame.new(point+shift)*CFrame.Angles(0,index*.67,0),size)
+   prop.Color=terrain=="Forest" and rgb("D0DCC1") or terrain=="Mountains" and rgb("EEE8DE") or rgb("DBC7A7")
+   prop.CastShadow=terrain=="Mountains"
    prop.Parent = details
   end
  end
@@ -154,12 +175,29 @@ function R:animate(model,key,home,path,action,intro,speed)
  if speed==0 then model:PivotTo(home);return end
  local motion = self.motion
  task.spawn(function()
-  local function tween(target,duration)
+  local function tween(target,duration,stagger)
    if motion[key]~=version or not model.Parent then return false end
    local driver=Instance.new("CFrameValue")
    driver.Value=model:GetPivot()
+   local start=driver.Value
+   local members={}
+   if stagger then
+    for _,piece in ipairs(model:GetChildren()) do
+     if piece:IsA("MeshPart") then members[piece]=start:ToObjectSpace(piece.CFrame) end
+    end
+   end
+   local distance=(start.Position-target.Position).Magnitude
    local connection=driver.Changed:Connect(function(pose)
-    if motion[key]==version and model.Parent then model:PivotTo(pose) end
+    if motion[key]~=version or not model.Parent then return end
+    model:PivotTo(pose)
+    if stagger and distance>.01 then
+     local phase=math.clamp((pose.Position-start.Position).Magnitude/distance,0,1)
+     for piece,relative in pairs(members) do
+      local rank=piece:GetAttribute("FormationRank") or 0
+      local step=math.sin(phase*math.pi)*rank
+      piece.CFrame=pose*relative*CFrame.new(0,step*.14,step*stagger)*CFrame.Angles(step*.12,0,0)
+     end
+    end
    end)
    local easing=#path>1 and Enum.EasingStyle.Linear or Enum.EasingStyle.Quad
    local animation=Tween:Create(driver,TweenInfo.new(duration*speed,easing,Enum.EasingDirection.Out),{Value=target})
@@ -172,17 +210,17 @@ function R:animate(model,key,home,path,action,intro,speed)
   end
   local pace=#path>0 and math.min(.13,.44/#path) or .13
   for _,pose in ipairs(path) do
-   if not tween(pose,pace) then return end
+   if not tween(pose,pace,.18) then return end
   end
   if not action then return end
   if action.strike then
    local direction=(action.point-home.Position)*V(1,0,1)
    if direction.Magnitude<.01 then return end
+   local style=strikePose[action.kind] or strikePose.infantry
    local facing=CFrame.lookAt(home.Position,home.Position+direction)
-   if not tween(facing-direction.Unit*.42,.11) then return end
-   local force=action.ranged and .32 or 1.62
-   local finish=facing+direction.Unit*force+V(0,action.ranged and .12 or .32,0)
-   if tween(finish,action.ranged and .11 or .14) then tween(home,.24) end
+   if not tween(facing-direction.Unit*style.pull,.17,.18) then return end
+   local finish=(facing+direction.Unit*style.reach+V(0,style.lift,0))*CFrame.Angles(math.rad(-style.tilt),0,0)
+   if tween(finish,style.release,.47) then tween(home,.22,.21) end
    return
   end
   task.wait(action.windup*speed)
@@ -191,20 +229,34 @@ function R:animate(model,key,home,path,action,intro,speed)
   local away=(pivot.Position-action.point)*V(1,0,1)
   if away.Magnitude>.01 then away=away.Unit*.66 end
   if action.defeated then
-   local mesh=model:FindFirstChildWhichIsA("MeshPart")
-   if mesh then Tween:Create(mesh,TweenInfo.new(.33*speed),{Transparency=1}):Play() end
+   for _,mesh in ipairs(model:GetChildren()) do
+    if mesh:IsA("MeshPart") then Tween:Create(mesh,TweenInfo.new(.33*speed),{Transparency=1}):Play() end
+   end
    tween((pivot+away+V(0,-.38,0))*CFrame.Angles(0,0,math.rad(32)),.34)
    if model.Parent then model:Destroy() end
    return
   end
-  if tween((pivot+away+V(0,.16,0))*CFrame.Angles(math.rad(-12),0,0),.11) then
-   tween(home,action.retreated and .27 or .16)
+  if tween((pivot+away+V(0,.16,0))*CFrame.Angles(math.rad(-12),0,0),.11,.28) then
+   if action.retreated then
+    local facing=CFrame.lookAt(pivot.Position,Vector3.new(home.X,pivot.Y,home.Z))
+    local retreat=CFrame.lookAt(home.Position,home.Position+facing.LookVector)
+    if tween(retreat,.30,.44) then tween(home,.12) end
+   else
+    tween(home,.16)
+   end
   end
  end)
 end
 
 function R:ownerOverlay(s,t)
  local owner=t.owner
+ local ground=self.tiles[t.id]
+ local tint=ground:GetAttribute("GroundTint")
+ if owner=="neutral" then
+  ground.Color=tint
+ else
+  ground.Color=tint:Lerp(holdingTint(owner),t.terrain=="Water" and .16 or .31)
+ end
  local p=self:surface(t)
  local draw={}
  local pattern=owner
@@ -227,8 +279,9 @@ function R:ownerOverlay(s,t)
  self.bands[t.id]=f
  for _,v in pairs(draw) do
   local mid=p+v*C.HexRadius*.79+V(0,.047,0)
-  local color=C.Factions[owner].color:Lerp(Color3.fromHex("BF9B5C"),.18)
-  part(f,"Territory edge",V(C.HexRadius*.92,.063,.115),CFrame.lookAt(mid,mid+v),color)
+  local color=holdingTint(owner):Lerp(C.Factions[owner].color,.32)
+  local line=part(f,"Territory edge",V(C.HexRadius*.89,.043,.11),CFrame.lookAt(mid,mid+v),color)
+  line.Transparency=.16
  end
 end
 
@@ -236,19 +289,22 @@ local function factionColor(key)
  return key=="neutral" and P.snow or C.Factions[key].color
 end
 
-function R:drawCity(c,t)
+function R:drawCity(c,t,speed)
  local ground=self:surface(t)
+ local level=Economy.level(c)
  local profile=C.Civilizations[c.owner]
  local asset=profile and (c.capital and profile.capitalArt or profile.city) or "Hamlet"
- local rise=c.capital and .27 or .13
+ local rise=(c.capital and .27 or .13)+({0,.26,.56})[level]
  local yaw=c.owner=="rus" and math.rad(-13) or math.pi*.12
  local pose=CFrame.new(ground+CITY+V(0,rise,0))*CFrame.Angles(0,yaw,0)
- local scale=c.capital and 1.28 or c.owner=="neutral" and .62 or .80
+ local scale=(c.capital and 1.28 or c.owner=="neutral" and .67 or .90)*({1,1.10,1.20})[level]
  local model,main=Art.group(asset,pose,scale)
  model.Name=c.id
  main.Name="Landmark"
  model:SetAttribute("TileId",c.tile)
  model:SetAttribute("Owner",c.owner)
+ model:SetAttribute("SettlementLevel",level)
+ main.Color=c.owner=="rus" and rgb("EEE0CA") or c.owner=="neutral" and rgb("F5EADD") or rgb("FFF2D4")
  bounds(model,c.tile,main)
  local tint=factionColor(c.owner)
  if c.capital then
@@ -260,30 +316,72 @@ function R:drawCity(c,t)
    base.Shape=Enum.PartType.Cylinder
   end
  end
+ for tier=2,level do
+  local height=tier==2 and .26 or .30
+  local y=(c.capital and .27 or .02)+(tier==3 and .26 or 0)+height/2
+  local span=(c.capital and 4.05 or 2.75)-(tier-2)*.37
+  local platform=CFrame.new(ground+CITY+V(0,y,0))
+  local stone=Color3.fromHex(tier==2 and "908574" or "B5A283")
+  if c.owner=="rus" then
+   part(model,"Development terrace "..tier,V(span+.25,height,span*.66),platform*CFrame.Angles(0,yaw,0),stone)
+  else
+   local step=part(model,"Development terrace "..tier,V(height,span,span),platform*CFrame.Angles(0,0,math.pi/2),stone)
+   step.Shape=Enum.PartType.Cylinder
+  end
+ end
  local marker=part(model,"City marker",V(.1,.1,.1),CFrame.new(main.Position+V(0,main.Size.Y/2+.25,0)),tint)
  marker.Transparency=1
- local plate=nameplate(marker,"Name",(c.capital and "◆ " or "")..c.name,tint,
-  UDim2.fromOffset(c.capital and 124 or 106,c.capital and 22 or 18),V(0,0,0),c.capital and 150 or 100)
+ local plate=nameplate(marker,"Name",(c.capital and "◆ " or "")..c.name.."  "..({"I","II","III"})[level],tint,
+ UDim2.fromOffset(c.capital and 146 or 120,c.capital and 24 or 18),V(0,0,0),c.capital and 220 or 140)
  plate.Text.TextSize=c.capital and 13 or 11
+ if c.capital and level<3 then
+  local flag=CFrame.new(main.Position+V(0,main.Size.Y/2+.22,0))*CFrame.Angles(0,yaw,0)
+  part(model,"Capital flagpole",V(.10,1.4,.10),flag,P.wood)
+  part(model,"Capital pennant",V(1.10,.58,.08),flag*CFrame.new(-.59,.34,0),tint)
+ end
  local path=Art.mesh("Path",CFrame.new(ground+V(-.45,.014,1.96))*CFrame.Angles(0,-.38,0),.85)
  path.Name="Approach"
  path.CastShadow=false
  path.Parent=model
  if profile then
   local annex=c.owner=="mongol" and "Ger" or profile.city
-  local district=Art.mesh(annex,CFrame.new(ground+V(-3.08,0,2.02))*CFrame.Angles(0,-.22,0),c.capital and .43 or .35)
+  local district=Art.mesh(annex,CFrame.new(ground+V(-3.08,0,2.02))*CFrame.Angles(0,-.22,0),
+   (c.capital and .43 or .35)+(level-1)*.055)
   district.Name=c.owner=="mongol" and "Felt quarter" or c.owner=="rus" and "Timber quarter" or "Outer quarter"
   district.CastShadow=false
   district.Parent=model
+  if level>=2 then
+   local site=CFrame.new(ground+V(-1.58,.018,-2.50))*CFrame.Angles(0,-.22,0)
+   local court=Art.mesh("Supplies",site,.56)
+   court.Name="Town service court"
+   court.CastShadow=false
+   court.Parent=model
+   if level==3 then
+    local districtHall=Art.mesh(annex,site*CFrame.new(-.12,.08,-.12),.29)
+    districtHall.Name="City craft quarter"
+    districtHall.CastShadow=false
+    districtHall.Parent=model
+    local standard=CFrame.new(main.Position+V(0,main.Size.Y/2+.32,0))*CFrame.Angles(0,-.13,0)
+    local banner=part(model,"City standard pole",V(.10,1.62,.10),standard,P.wood)
+    part(model,"City standard",V(1.36,.72,.085),banner.CFrame*CFrame.new(-.72,.36,0),tint)
+    part(model,"City standard trim",V(1.36,.10,.10),banner.CFrame*CFrame.new(-.72,.05,0),P.wood)
+   end
+  end
  end
  model.Parent=self.cityRoot
- return {model=model,owner=c.owner,buildings={}}
+ if speed and speed>0 then
+  local finish=main.CFrame
+  main.CFrame=finish+V(0,.45,0)
+  Tween:Create(main,TweenInfo.new(.38*speed,Enum.EasingStyle.Back,Enum.EasingDirection.Out),{CFrame=finish}):Play()
+ end
+ return {model=model,owner=c.owner,level=level,buildings={}}
 end
 
 function R:addBuilding(record,c,t,kind,speed)
  local slot=C.ConstructionSlots[kind]
  local pose=CFrame.new(self:surface(t)+slot.offset)*CFrame.Angles(0,slot.yaw,0)
  local upgrade=Art.mesh(slot.asset,pose,slot.scale)
+ upgrade.Color=kind=="farm" and rgb("F8E2A9") or kind=="lumber" and rgb("E7D5B2") or rgb("FFF0D3")
  upgrade.Name=C.Buildings[kind].name
  upgrade:SetAttribute("TileId",c.tile)
  upgrade.CastShadow=false
@@ -295,6 +393,22 @@ function R:addBuilding(record,c,t,kind,speed)
  upgrade.CanQuery=true
  upgrade.Parent=record.model
  record.buildings[kind]=upgrade
+ if kind=="market" then
+  local profile=C.Civilizations[c.owner]
+  local pavilion=Art.mesh(c.owner=="mongol" and "Ger" or profile.city,pose*CFrame.new(-.22,.02,.16),.42)
+  pavilion.Name="Market pavilion"
+  pavilion.CastShadow=false
+  pavilion.Parent=upgrade
+  local sign=pose*CFrame.new(-.78,.68,.65)
+  part(upgrade,"Market sign post",V(.07,1.36,.07),sign,P.wood)
+  part(upgrade,"Market cloth",V(.56,.47,.065),sign*CFrame.new(.29,.34,0),Color3.fromHex("BE784B"))
+  if speed>0 then
+   local finishPavilion=pavilion.CFrame
+   pavilion.CFrame=finishPavilion+V(0,.35,0)
+   Tween:Create(pavilion,TweenInfo.new(.32*speed,Enum.EasingStyle.Back,Enum.EasingDirection.Out),
+    {CFrame=finishPavilion}):Play()
+  end
+ end
  if speed>0 then
   Tween:Create(upgrade,TweenInfo.new(.34*speed,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
    {CFrame=finish,Size=size}):Play()
@@ -304,7 +418,7 @@ end
 function R:update(s,events,strike,speed)
  debug.profilebegin("Horde/Update campaign models")
  speed=speed or C.AnimationSpeed.Normal
- local routes,newUnits,newBuildings={},{},{}
+ local routes,newUnits,newBuildings,newLevels={},{},{},{}
  for _,event in ipairs(events or s.events) do
   if event.kind=="move" then
    local isRetreat=strike and strike.result.retreated and event.unit==strike.target
@@ -315,14 +429,15 @@ function R:update(s,events,strike,speed)
     routes[event.unit]=path
    end
   elseif event.kind=="recruit" then newUnits[event.unit]=true
-  elseif event.kind=="build" then newBuildings[event.tile]=event.building end
+  elseif event.kind=="build" then newBuildings[event.tile]=event.building
+  elseif event.kind=="develop" then newLevels[event.tile]=true end
  end
  local windup=0
  local actions={}
  if strike then
-  local ranged=strike.result.range>1
-  windup=ranged and .34 or .25
-  actions[strike.unit]={strike=true,ranged=ranged,point=self:surface(s.tiles[strike.tile])}
+  local style=strikePose[strike.result.attackerKind] or strikePose.infantry
+  windup=.17+style.release
+  actions[strike.unit]={strike=true,kind=strike.result.attackerKind,point=self:surface(s.tiles[strike.tile])}
   actions[strike.target]={windup=windup,point=self:surface(s.tiles[strike.from]),
    defeated=strike.defeated,retreated=strike.result.retreated}
  end
@@ -364,13 +479,26 @@ function R:update(s,events,strike,speed)
    local asset=C.Civilizations[u.faction].units[u.kind]
    local pose=self:unitPose(s,u,u.tile)
    local mesh
-   model,mesh=Art.group(asset,pose,C.Art.unitShape[u.kind])
+   local shape=C.Art.unitShape[u.kind]
+   model,mesh=Art.group(asset,pose*CFrame.new(0,0,-.47),shape*.79)
+   model.WorldPivot=pose
+   for side=-1,1,2 do
+    local spacing=C.Units[u.kind].mounted and 1.16 or .88
+    local follower=Art.mesh(asset,pose*CFrame.new(side*spacing,0,.67)*CFrame.Angles(0,side*.19,0),shape*.60)
+    follower.Name=side<0 and "Left miniature" or "Right miniature"
+    follower.CastShadow=false
+    follower:SetAttribute("FormationRank",side<0 and .65 or 1)
+    follower.Parent=model
+   end
    model.Name=id
    local hitbox=bounds(model,u.tile,mesh)
-   local gui=nameplate(hitbox,"Health",unitCode[u.kind],P.snow,UDim2.fromOffset(53,19),
-    V(0,mesh.Size.Y/2+.25,0),81)
+   local formationCF,formationSize=model:GetBoundingBox()
+   hitbox.Size=formationSize
+   hitbox.CFrame=formationCF
+   local gui=nameplate(hitbox,"Health",unitCode[u.kind],P.snow,UDim2.fromOffset(68,23),
+    V(0,formationSize.Y/2+.43,0),186)
    local badge=gui.Text
-   badge.TextSize=11
+   badge.TextSize=12
    local stripe=Instance.new("Frame")
    stripe.Name="FactionStripe"
    stripe.Size=UDim2.new(0,3,1,-5)
@@ -382,14 +510,18 @@ function R:update(s,events,strike,speed)
    track.Name="Track"
    track.BackgroundColor3=Color3.fromHex("151D1C")
    track.BorderSizePixel=0
-   track.Size=UDim2.new(1,-8,0,3)
-   track.Position=UDim2.new(0,4,1,-3)
+   track.Size=UDim2.new(1,-10,0,4)
+   track.Position=UDim2.new(0,5,1,-4)
    track.Parent=badge
    local bar=Instance.new("Frame")
    bar.Name="Bar"
    bar.BorderSizePixel=0
    bar.Parent=track
-   if u.faction~="mongol" and u.faction~="rus" then mesh.Color=Color3.new(1,1,1):Lerp(factionColor(u.faction),.34) end
+   if u.faction~="mongol" and u.faction~="rus" then
+    for _,piece in ipairs(model:GetChildren()) do
+     if piece:IsA("MeshPart") then piece.Color=Color3.new(1,1,1):Lerp(factionColor(u.faction),.34) end
+    end
+   end
    model.Parent=self.unitRoot
    self.units[id]=model
   end
@@ -417,9 +549,9 @@ function R:update(s,events,strike,speed)
  for _,id in ipairs(s.cityOrder) do
   local c=s.cities[id]
   local record=self.cities[id]
-  if not record or record.owner~=c.owner then
+  if not record or record.owner~=c.owner or record.level~=Economy.level(c) then
    if record then record.model:Destroy() end
-   record=self:drawCity(c,s.tiles[c.tile])
+   record=self:drawCity(c,s.tiles[c.tile],newLevels[c.tile] and speed)
    self.cities[id]=record
   end
   for _,kind in ipairs(C.BuildingOrder) do

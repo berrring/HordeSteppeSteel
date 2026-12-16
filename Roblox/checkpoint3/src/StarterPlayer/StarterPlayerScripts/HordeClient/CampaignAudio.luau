@@ -1,6 +1,5 @@
 local ContentProvider=game:GetService("ContentProvider")
 local SoundService=game:GetService("SoundService")
-local Tween=game:GetService("TweenService")
 
 local Audio={}
 local sounds={}
@@ -9,17 +8,13 @@ local last={}
 local fieldPriority=0
 local fieldUntil=0
 local scene
-local sceneTween={}
 local resultSequence=0
 
 local library={
- Music="rbxassetid://1845938388",
- Wind="rbxassetid://2306939610",
  Click="rbxasset://sounds/volume_slider.ogg",
  Steps="rbxasset://sounds/action_footsteps_plastic.mp3",
  Thud="rbxasset://sounds/action_jump_land.mp3",
  Blade="rbxassetid://12222216",
- Bow="rbxassetid://134012322",
 }
 
 -- Shared sources are reused with short playback ranges and distinct tuning.
@@ -28,10 +23,12 @@ local cues={
  select={asset="Click",voice="Field",rate=.87,volume=.26,length=.22,priority=1,gap=.12},
  move={asset="Steps",voice="Field",rate=.94,volume=.18,length=.46,priority=2,gap=.19},
  march={asset="Steps",voice="Field",rate=.75,volume=.23,length=.60,priority=2,gap=.22},
- bow={asset="Bow",voice="Field",rate=1.15,volume=.28,length=.19,priority=3,gap=.16},
+ bow={asset="Steps",voice="Field",rate=1.66,volume=.21,length=.16,priority=3,gap=.16},
  impact={asset="Blade",voice="Field",rate=.84,volume=.25,length=.30,priority=4,gap=.18},
  recruit={asset="Click",voice="Field",rate=1.47,volume=.34,length=.52,priority=3,gap=.25},
  build={asset="Thud",voice="Field",rate=.64,volume=.32,length=.26,priority=3,gap=.23},
+ develop={asset="Click",voice="Field",rate=.78,volume=.38,length=.43,priority=4,gap=.28},
+ trade={asset="Click",voice="Interface",rate=1.62,volume=.31,length=.19,gap=.17},
  claim={asset="Click",voice="Field",rate=1.12,volume=.37,length=.56,priority=3,gap=.21},
  turn={asset="Click",voice="Signal",rate=.69,volume=.31,length=.42,gap=.25},
 }
@@ -59,13 +56,6 @@ function Audio.init()
   mix[name]={group=group,level=volume,muted=false}
  end
  for _,name in ipairs({"Interface","Field","Signal"}) do newSound(name,"Effects") end
- for name,bus in pairs({Music="Music",Wind="Effects"}) do
-  local sound=newSound(name,bus)
-  sound.SoundId=library[name]
-  sound.Looped=true
-  if name=="Wind" then sound.PlaybackSpeed=.83 end
-  sound:Play()
- end
  task.spawn(function()
   local ids={}
   for _,id in pairs(library) do table.insert(ids,id) end
@@ -90,13 +80,7 @@ end
 function Audio.scene(nextScene)
  if scene==nextScene then return end
  scene=nextScene
- local levels=({menu={.21,.08},field={.29,.16},pause={.19,.08},result={.07,.04}})[scene]
- for i,name in ipairs({"Music","Wind"}) do
-  if sceneTween[name] then sceneTween[name]:Cancel() end
-  local fade=Tween:Create(sounds[name],TweenInfo.new(.55),{Volume=levels[i]})
-  sceneTween[name]=fade
-  fade:Play()
- end
+ if scene~="field" and sounds.Field then sounds.Field:Stop() end
  if scene~="result" then resultSequence+=1 end
 end
 
@@ -114,6 +98,7 @@ end
 function Audio.cue(kind)
  if not sounds.root or mix.Effects.group.Volume==0 then return end
  local cue=cues[kind]
+ if not cue then return end
  local now=os.clock()
  if now-(last[kind] or -10)<cue.gap then return end
  if cue.voice=="Field" then
