@@ -1,5 +1,7 @@
 # Horde asset credits and permissions
 
+The Alpha reuses the imported Team Arsenal mesh IDs and geometry. The updated dioramas were composed from that kit in Blender. The Alpha omits the rejected music and wind references and uses a bundled Roblox effect for the bow cue. Historical audio attribution remains below. Recheck hosted mesh and audio availability from the intended publishing account.
+
 | Asset or set | Source and attribution | Verified use and open items |
 | --- | --- | --- |
 | Eastern Frontier terrain, units and settlements | Team Arsenal project kit generated with Codex assistance. [Blender project and GLB](../visual-sandbox/README.md). | Import and rendering were observed on the development account. Confirm team redistribution terms and imported mesh access on the reviewer's account. |

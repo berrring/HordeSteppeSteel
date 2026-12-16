@@ -1,5 +1,7 @@
 # Checkpoint 3 audio
 
+**Horde 2.0 Alpha:** Studio rejected the historical music, wind, and projectile references below. This build omits the two loops and uses the existing bundled footstep clip, pitched and shortened, for projectile release. The mixer marks music as unavailable. Effects, impact, turn cues, and result motifs still use the Effects bus. The table below documents the academic version.
+
 Open **Audio settings** from the title screen or pause menu. **Music** and **Effects and ambience** each have a volume setting and mute toggle. Unmuting restores the chosen volume. The mixer lasts for the current Play session.
 
 Music and wind continue through screen changes at different levels. Friendly movement, formation orders, and expansion share a single field voice. The ranged cue is timed to the visible projectile and the hit cue to impact. Instant animation mode still acknowledges combat. AI combat plays one impact cue per turn and one turn signal. The ending plays either an ascending victory phrase or a descending defeat phrase while the music drops in level.

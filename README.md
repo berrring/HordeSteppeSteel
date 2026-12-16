@@ -10,6 +10,7 @@ Download the selected revision from **Code → Download ZIP**, extract it, and o
 
 | Build | What to play |
 | --- | --- |
+| [Horde 2.0 Alpha](Roblox/Horde-2.0-Alpha.rbxlx) | Integrated Combat, Economy, World Visuals, and Gameplay Experience build. [QA results and release tasks](Roblox/checkpoint3/ALPHA_QA.md). |
 | [Checkpoint 1](Roblox/Checkpoint1.rbxl) | Mongols versus Rus on the original 12-province road map. Start here for the short turn-loop demo. |
 | [Checkpoint 2](Roblox/Checkpoint2.rbxl) | Mongols versus Rus on the 12×12 strategy board, with retreat, recruitment, construction and a stronger AI. |
 | [Checkpoint 3](Roblox/Checkpoint3.rbxlx) | Mongols versus Rus with imported Eastern Frontier art, a bottom command bar, and a first-turn tutorial. [CP3-RC1 build identity](Roblox/checkpoint3/PLAYTEST_CANDIDATE.md). |
