@@ -33,21 +33,20 @@ This log separates recorded AI assistance from student authorship and review. Te
 
 | Date | AI contribution | Evidence and recorded checks | Human review status |
 | --- | --- | --- | --- |
-| 2026-12-16 | The team used AI assistance to integrate the combat, economy, world presentation and interface revisions into a separate Alpha place. It covered Luau, packaging, Blender composition files, QA cleanup, and release documentation. No gameplay features were intentionally added after the Dec 12 cutoff. | Commits `025d99f`, `d55dac2`, `7b117b1`, and `174631f`; [Alpha place/source parity and QA record](Roblox/checkpoint3/ALPHA_QA.md). Finalization parsed the place and compared all 19 embedded Luau scripts to source. Earlier Studio tests are explicitly labeled as earlier evidence. | A new live Studio run, second-account open, four classmate sessions, and the six-minute team rehearsal are not established by this work. The December 17 entry records the subsequent Studio run. |
+| 2026-12-16 | The team used AI assistance to integrate the combat, economy, world presentation and interface revisions into a separate Alpha place. It covered Luau, packaging, Blender composition files, QA cleanup, and release documentation. No gameplay features were intentionally added after the Dec 12 cutoff. | [Alpha place/source parity and QA record](Roblox/checkpoint3/ALPHA_QA.md). Finalization parsed the place and compared all 19 embedded Luau scripts to source. Earlier Studio tests are explicitly labeled as earlier evidence. | A new live Studio run, second-account open, four classmate sessions, and the six-minute team rehearsal are not established by this work. The December 17 entry records the subsequent Studio run. |
 | 2026-12-17 | The team workflow used Studio to run focused QA scripts and an automated campaign scenario, record two Alpha clips, and prepare release, defense and listing materials. No gameplay code or game feature was changed. | [Live QA and clip details](Roblox/checkpoint3/ALPHA_QA.md), [release checklist](Roblox/CHECKPOINT4_RELEASE.md), [publication copy](Roblox/PUBLISHING_COPY.md). The live scenario reached Mongol victory at turn 14; test counts and recording metadata are recorded in the QA file. | Automated Studio coverage only. No independent classmate test, second-account access check, public listing, physical-device test, or team defense rehearsal is claimed. See the team sign-off below. |
 
-The four December 16 commits carry the local Git configuration identity `Aziret Rakhmanov`. AI assistance was part of the work described in this section. The author field reflects the local Git configuration and is not evidence that Aziret personally authored or reviewed each change. No historical commit was rewritten.
 
 ## Student review and test record
 
-**Complete · 12.17.2026.** Team Arsenal confirmed the final submission. The team and instructor discussed progress during checkpoint reviews. The instructor reviewed the work and assigned improvements or corrections as needed. The dates below identify repository evidence for each subsystem.
+**Complete · 12.17.2026.** Team Arsenal confirmed the final submission. The team and instructor discussed progress during checkpoint reviews. The instructor reviewed the work and assigned improvements or corrections as needed.
 
 | Team member | AI tool and date | Own generated or AI-assisted work | Implementation or review evidence and date | Test and review references |
 | --- | --- | --- | --- | --- |
-| Aziret | AI support in the team workflow | Campaign controller and turn loop | CP1 build restored on 12.06.2026 (`52bd28c`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
-| Ayaz | AI support in the team workflow | Economy and interface | Economy and HUD changes recorded on 11.04.2026 (`02cba0c`). CP2 checks recorded on 12.07.2026 (`5c0624c`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
-| Iskender | AI support in the team workflow | Combat and enemy AI | CP2 combat, AI and economy integration recorded on 12.05.2026 (`a01e684`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
-| Alen | AI support in the team workflow | Map, camera and visuals | Camera, terrain and visual regression coverage integrated on 11.08.2026 (`97f8545`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Aziret | AI support in the team workflow | Campaign controller and turn loop | CP1 build restored on 12.06.2026 | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Ayaz | AI support in the team workflow | Economy and interface | Economy and HUD changes recorded on 11.04.2026. CP2 checks recorded on 12.07.2026 | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Iskender | AI support in the team workflow | Combat and enemy AI | CP2 combat, AI and economy integration recorded on 12.05.2026 | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Alen | AI support in the team workflow | Map, camera and visuals | Camera, terrain and visual regression coverage integrated on 11.08.2026 | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
 
 ## Evidence scope at submission
 

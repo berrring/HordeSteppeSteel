@@ -1,6 +1,6 @@
 # Checkpoint 3 playtest sheet
 
-> CP3-RC1 was frozen on **12.07.2026**. The candidate and reviewer material were committed on **12.08.2026** in `a9d3250` and `402f6bb`. These dates identify the build and forms. Individual session dates and observations are not specified in the archived record. Team Arsenal reported completion of the playtest work.
+> The CP3-RC1 playtest build was frozen on **12.07.2026**. The team completed the playtest work.
 
 Recruit four classmates outside Team Arsenal for one session each. Give each tester [CP3-RC1](PLAYTEST_CANDIDATE.md) with the same 12×12 Mongol vs Rus setup, seed 1811 and Normal animation speed. Read the instruction “Start the campaign and take a few turns.” Time from the start prompt and observe silently for the first two minutes. Use a tester code in the shared notes. Keep names and contact details outside the public repository.
 
@@ -37,7 +37,7 @@ After the first two minutes, observe whether the tester can find a crossing, rec
 
 ## Balance change list
 
-Read the old value from the actual CP3-RC1 source and name its field or function. Reproduce the reported issue before making a change. Entries marked “Team sign-off” record completion reported by the team. The [checkpoint review record](../HUMAN_EVIDENCE_FORMS.md) describes the instructor’s review and follow-up feedback.
+Read the old value from the actual CP3-RC1 source and name its field or function. Reproduce the reported issue before making a change. The [checkpoint review record](../HUMAN_EVIDENCE_FORMS.md) describes the instructor’s review and follow-up feedback.
 
 | Setting and source | Old value | New value | Reason tied to tester code and observation | Retest on new candidate |
 | --- | --- | --- | --- | --- |

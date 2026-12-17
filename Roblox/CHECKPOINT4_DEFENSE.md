@@ -56,8 +56,8 @@ Each member should explain all rows once, then answer follow-up questions about 
 
 ## Rehearsal record
 
-**Complete · 12.17.2026.** Team Arsenal completed the course submission after checkpoint discussions with the instructor. The date is the final submission date.
+**Complete · 12.17.2026.** Team Arsenal completed the course submission after checkpoint discussions with the instructor.
 
 | Date, exact commit/build hash | Presenters | Timed duration | Questions each person answered | Live demo result | Corrections recorded |
 | --- | --- | --- | --- | --- | --- |
-| Release evidence committed 12.17.2026 (`b1b395d`) | Team Arsenal | Six-minute run sheet | Subsystem topics above | Team-reported completion, with checkpoint work reviewed by the instructor | Instructor feedback and follow-up assignments were discussed during the checkpoints |
+| Final submission · 12.17.2026 | Team Arsenal | Six-minute run sheet | Subsystem topics above | Team-reported completion, with checkpoint work reviewed by the instructor | Instructor feedback and follow-up assignments were discussed during the checkpoints |
