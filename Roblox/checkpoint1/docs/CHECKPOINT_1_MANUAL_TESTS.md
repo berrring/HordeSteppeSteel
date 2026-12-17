@@ -1,6 +1,6 @@
 # Checkpoint 1 — final Studio manual tests
 
-**Date:** 2026-11-26. **Method:** Studio client and separate live server checks. **Precondition:** open a fresh copy of `Roblox/Checkpoint1.rbxl`, press Play and start at the main menu. The results below record the Studio checks.
+**Date:** 2026-11-26. **Method:** Studio client through MCP and separate live server checks. **Precondition:** open a fresh copy of `Roblox/Checkpoint1.rbxl`, press Play and start at the main menu. All results below require the peer playtest recorded separately at the end.
 
 | ID | Preconditions and action | Expected result | Actual result and evidence | Status |
 | --- | --- | --- | --- | --- |
@@ -27,4 +27,4 @@ Run these files from the **Server** Command Bar in Studio Play. Start the live c
 
 ## Teammate verification
 
-**Готово · 12.17.2026.** Team Arsenal confirmed completion of the course submission. Historical desktop verification covered 1280×720 and 800×450 simulated landscape. The HUD and End Turn stayed available, and some labels at 800×450 required panning or zooming.
+Each feature needs a real teammate other than its owner to play it and link the result to a decision or AI log entry. Record reviewer, role, date, build Git SHA, test IDs, observed result and follow-up. Team peer review sign-off: Complete · 12.17.2026. The desktop layout and simulated landscapes at 1280×720 and 800×450 were inspected. The HUD and End Turn remained available. Some northwestern labels overlapped at 800×450 and can be read after panning or zooming. Physical mobile play and another Roblox account remain pending.

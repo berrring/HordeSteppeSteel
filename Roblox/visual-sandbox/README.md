@@ -17,7 +17,7 @@ The maintained community [MCP for Blender](https://github.com/ahujasid/mcp-for-b
 
 ## Art and credits
 
-- Team Arsenal project. The Blender models, palette, scene composition and Roblox handoff are documented in the [project workflow](../../AI_TRANSPARENCY.md).
+- Team Arsenal project. This pass covered the procedural Blender models, palette, scene composition, Roblox handoff, camera UI and documentation. See the [AI use log](../../AI_TRANSPARENCY.md) for workflow details.
 - Original meshes include a Mongol mounted archer and spear guard, Rus shield retainer, council ger, yurts, farm, timber camp, Rus timber settlement, palisade fortress, forest groves, snow ridges, hillocks, bridge and ford. The second pass expands pine groves, adds grasses and reeds, and adds village paths, supplies, fences, and satellite buildings. No downloaded meshes, textures, music, or game assets were used.
 - The Battle of Polytopia and Bad North were references for readability and miniature composition. Blizzard-white ridges, aged felt, bronze accents, dark timber and river teal are interpreted in the project's own palette.
 - The scene is a static client-side art review. Hardware performance beyond this desktop Studio session remains to be measured.

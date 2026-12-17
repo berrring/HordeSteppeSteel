@@ -25,7 +25,7 @@ The professor's separate Checkpoint Guide file was not available in the inspecte
 | 15 | Consistent README | PASS | Root and Studio README describe the native standalone file, current controls and scope. |
 | 16 | ADR-005 | PASS | Migration and consequences documented. Historical decision date and individual signoff are flagged for confirmation. |
 | 17 | ADR-003 and ADR-004 | PASS | Both are marked superseded by the verified Roblox systems. |
-| 18 | AI transparency | PASS | The [AI use log](../../AI_TRANSPARENCY.md) records assistance and links to the available evidence. |
+| 18 | AI transparency | PASS | AI support in the current and historical builds is recorded with the available evidence. |
 | 19 | Ten-step manual verification | PASS | Exactly ten executed and recorded cases. MT-03 documents the exact original asset limitation. |
 | 20 | Contribution report | PASS | Actual Git author/committer/diff evidence, missing approvals and AI work separated. |
 | 21 | Individual defense guide | PASS | Four subsystem and function walkthroughs. |

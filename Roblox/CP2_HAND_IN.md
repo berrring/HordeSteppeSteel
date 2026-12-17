@@ -11,6 +11,6 @@
 
 ## Archived submission
 
-**Готово · 12.17.2026.** Team Arsenal confirmed completion of the course submission. [Checkpoint verification](HUMAN_EVIDENCE_FORMS.md).
+Checkpoint 2 is part of the completed course submission. Its independent second-machine and instructor-access records are not archived here.
 
 [Unified submission index](../SUBMISSION_INDEX.md).

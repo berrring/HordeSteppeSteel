@@ -68,7 +68,7 @@ Dates reflect documented checkpoint or implementation evidence. See [Decision Lo
 
 ## 7. AI use log
 
-See [AI Transparency](../AI_TRANSPARENCY.md). The log describes how AI tools supported the project workflow. The team confirmed completion on 12.17.2026.
+See [AI Transparency](../AI_TRANSPARENCY.md). For this hand-in, AI assistance supported the documentation and demo checklist. Individual review evidence is recorded where available in the linked log.
 
 ## 8. Assets and credits
 
@@ -129,4 +129,4 @@ The Alpha place is in GitHub `main` at integration commit `174631f`. The exact b
 - **30–45 s:** Open a city and show paid recruitment or construction. Use a prepared campaign state for a repeatable one-minute demo.
 - **45–60 s:** End Turn and show Rus responding and control returning to the player.
 - Submit the [repository](https://github.com/berrring/HordeSteppeSteel), [CP2 build](Checkpoint2.rbxl), [manual recordings](MANUAL_CHECKLIST.md) and the cut list above.
-- The final course submission is recorded in the [submission index](../SUBMISSION_INDEX.md). The [checkpoint verification summary](HUMAN_EVIDENCE_FORMS.md) records the team sign-off.
+- The final course submission is recorded in the [submission index](../SUBMISSION_INDEX.md). The archived forms identify evidence that was not recorded.

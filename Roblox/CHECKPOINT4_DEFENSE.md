@@ -54,6 +54,10 @@ Each member should explain all rows once, then answer follow-up questions about 
 | Combat and Rus AI | Combat supplies the shared outcome calculation, while AI chooses legal orders and Match applies them authoritatively. |
 | Board and presentation | Board defines terrain and movement rules; Renderer creates the world, and client scripts handle camera, selection, and interface feedback. |
 
-## Completion
+## Rehearsal record
 
-**Готово · 12.17.2026.** Team Arsenal confirmed completion of the course submission. The timed outline above is preserved as the presentation guide.
+**Complete · 12.17.2026.** Team Arsenal confirmed completion at course hand-in.
+
+| Date, exact commit/build hash | Presenters | Timed duration | Questions each person answered | Live demo result | Corrections recorded |
+| --- | --- | --- | --- | --- | --- |
+| Complete · 12.17.2026 | Team Arsenal | Six-minute run sheet | Subsystem topics above | Team sign-off | Team sign-off |

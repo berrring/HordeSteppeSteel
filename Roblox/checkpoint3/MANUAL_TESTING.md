@@ -1,6 +1,6 @@
 # Checkpoint 3 verification
 
-Roblox Studio 0.749. Local Play sessions. This page records development verification. The [playtest summary](PLAYTEST.md) records the team sign-off.
+Roblox Studio 0.749. Local Play sessions. This is development verification, with the classmate review tracked in the [playtest form](PLAYTEST.md).
 
 | Check | Observed result |
 | --- | --- |
@@ -39,7 +39,7 @@ Tested by reopening the rebuilt `Checkpoint3.rbxlx` in Studio Play. The desktop 
 | Result screen | Ended each turn without issuing orders in the 12×12 seed 1811 playtest. The Rus captured Sarai on turn 5, and the rebuilt result dialog opened. [Defeat screen](evidence/interface/after-defeat.jpg) |
 | Console | The observed desktop and phone campaign flows reported zero client errors. |
 
-The renderer, scenery culling, gameplay code, and mesh IDs were carried forward. The camera framing changes the opening composition to account for the dock. This pass covered Studio and its device simulator.
+The renderer, scenery culling, gameplay code, and mesh IDs were carried forward. The camera framing changes the opening composition to account for the dock. Independent physical-device performance and touch-gesture checks remain pending.
 
 In the current Studio session, a five-second 12×12 timing check at Sarai averaged 17.03 FPS on the pre-interface backup and 17.14 FPS on the rebuilt place using the same seed and viewport. Both runs showed low frame pacing. This pair does not establish the independent performance ceiling of the new interface or a memory comparison between clean processes. [Earlier profiling and pacing controls](PERFORMANCE.md)
 
@@ -104,4 +104,4 @@ The live clip shows farm construction, Horse Archer recruitment, and End Turn. S
 
 ## CP3-RC1 audit rerun
 
-The saved place matched the [frozen candidate](PLAYTEST_CANDIDATE.md) by SHA-256 and all 19 embedded production sources. The December 7 Studio audit returned 19 smoke checks, Mongol victory on turn 11, Rus victory on turn 5 and a group order that moved three armies. A live 12×12 seed 1811 campaign showed the first-turn tutorial and advanced from step 1/4 to 2/4 with Next Army. The title music loaded on the local account. See the [team sign-off](../HUMAN_EVIDENCE_FORMS.md) for the final course status.
+The saved place matched the [frozen candidate](PLAYTEST_CANDIDATE.md) by SHA-256 and all 19 embedded production sources. The December 7 Studio audit returned 19 smoke checks, Mongol victory on turn 11, Rus victory on turn 5 and a group order that moved three armies. A live 12×12 seed 1811 campaign showed the first-turn tutorial and advanced from step 1/4 to 2/4 with Next Army. The title music loaded on the local account. The [team review form](../HUMAN_EVIDENCE_FORMS.md) records the completion sign-off.
