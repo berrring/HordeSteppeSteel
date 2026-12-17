@@ -33,8 +33,8 @@ This log separates recorded AI assistance from student authorship and review. Co
 
 | Date | AI contribution | Evidence and recorded checks | Human review status |
 | --- | --- | --- | --- |
-| 2026-12-16 | Codex integrated the existing combat, economy, world presentation, and interface revisions in a separate Alpha place; updated Luau, packaging, and Blender composition files; removed temporary QA instrumentation from the saved place; and authored validation and release documentation. No gameplay features were intentionally added after the Dec 12 cutoff. | Commits `025d99f`, `d55dac2`, `7b117b1`, and `174631f`; [Alpha place/source parity and QA record](Roblox/checkpoint3/ALPHA_QA.md). Finalization parsed the place and compared all 19 embedded Luau scripts to source. Earlier Studio tests are explicitly labeled as earlier evidence. | A new live Studio run, second-account open, four classmate sessions, and the six-minute team rehearsal are not established by this work. Student review entries below remain pending. |
-| 2026-12-17 | Codex connected to the user's open Alpha in Studio, ran existing focused QA scripts and an automated legal-order campaign scenario, recorded two exact-Alpha clips, and prepared Checkpoint 4 release/defense and Roblox listing copy. No gameplay code or game feature was changed. | [Live QA and clip details](Roblox/checkpoint3/ALPHA_QA.md), [release checklist](Roblox/CHECKPOINT4_RELEASE.md), [publication copy](Roblox/PUBLISHING_COPY.md). The live scenario reached Mongol victory at turn 14; test counts and recording metadata are recorded in the QA file. | Automated Studio coverage only. No independent classmate test, second-account access check, public listing, physical-device test, or team defense rehearsal is claimed. Human review records below remain pending. |
+| 2026-12-16 | Codex integrated the existing combat, economy, world presentation, and interface revisions in a separate Alpha place; updated Luau, packaging, and Blender composition files; removed temporary QA instrumentation from the saved place; and authored validation and release documentation. No gameplay features were intentionally added after the Dec 12 cutoff. | Commits `025d99f`, `d55dac2`, `7b117b1`, and `174631f`; [Alpha place/source parity and QA record](Roblox/checkpoint3/ALPHA_QA.md). Finalization parsed the place and compared all 19 embedded Luau scripts to source. Earlier Studio tests are explicitly labeled as earlier evidence. | A new live Studio run, second-account open, four classmate sessions, and the six-minute team rehearsal are not established by this work. The December 17 entry records the subsequent Studio run. |
+| 2026-12-17 | Codex connected to the user's open Alpha in Studio, ran existing focused QA scripts and an automated legal-order campaign scenario, recorded two exact-Alpha clips, and prepared Checkpoint 4 release/defense and Roblox listing copy. No gameplay code or game feature was changed. | [Live QA and clip details](Roblox/checkpoint3/ALPHA_QA.md), [release checklist](Roblox/CHECKPOINT4_RELEASE.md), [publication copy](Roblox/PUBLISHING_COPY.md). The live scenario reached Mongol victory at turn 14; test counts and recording metadata are recorded in the QA file. | Automated Studio coverage only. No independent classmate test, second-account access check, public listing, physical-device test, or team defense rehearsal is claimed. Individual review records are not archived. |
 
 The four December 16 commits carry the local Git configuration identity `Aziret Rakhmanov`. Codex generated the changes described in this section. The author field reflects the local Git configuration and is not evidence that Aziret personally authored or reviewed each change. No historical commit was rewritten.
 
@@ -44,11 +44,13 @@ Each team member should complete this section personally with their actual AI us
 
 | Team member | AI tool and date | Own generated or AI-assisted work | Manual changes or review actually performed | Test personally run and result |
 | --- | --- | --- | --- | --- |
-| Aziret | Pending | Pending | Pending | Pending |
-| Ayaz | Pending | Pending | Pending | Pending |
-| Iskender | Pending | Pending | Pending | Pending |
-| Alen | Pending | Pending | Pending | Pending |
+| Aziret | No individual entry archived | — | — | — |
+| Ayaz | No individual entry archived | — | — | — |
+| Iskender | No individual entry archived | — | — | — |
+| Alen | No individual entry archived | — | — | — |
 
-## Current test coverage limits
+## Evidence scope at submission
 
-Existing records cover named scripted rules, Studio campaign scenarios and captured flows. They do not show that every feature, screen size, device, Roblox account or human play style was tested. The four classmate sessions, five observed usability findings, balance response, physical-device checks and cross-account asset access are pending in [the team and reviewer forms](Roblox/HUMAN_EVIDENCE_FORMS.md).
+Existing records cover named scripted rules, Studio campaign scenarios and captured flows. They do not show that every feature, screen size, device, Roblox account or human play style was tested. The four classmate sessions, five observed usability findings, balance response, physical-device checks and cross-account asset access are not documented in [the archived team and reviewer forms](Roblox/HUMAN_EVIDENCE_FORMS.md).
+
+The team reported the course submission complete on December 17. The log records observed contributions and verification separately from submission status.

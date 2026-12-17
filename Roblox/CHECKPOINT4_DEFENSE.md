@@ -1,4 +1,4 @@
-# Checkpoint 4 — six-minute defense rehearsal
+# Checkpoint 4 — six-minute defense run sheet
 
 **Status:** Prepared for practice; no team rehearsal is claimed.
 **Build:** [Horde 2.0 Alpha](Horde-2.0-Alpha.rbxlx), seed 1811, 12×12, Mongol Khanate vs Rus.
@@ -40,7 +40,7 @@ Practice direct answers with no notes. Example questions:
 - **How are combat preview and AI decisions kept consistent?** They use the shared combat calculation, while the server validates and commits the order.
 - **How does the economy stop forged client costs?** The server resolves the action type and applies its own configured cost.
 - **Why are saves session-only?** Persistent DataStore saving was deferred for this candidate; closing the Play session clears its checkpoint.
-- **What are the remaining release risks?** Fresh exact-Alpha Studio completion, second-account asset access, and independent classmate feedback are still pending until evidenced.
+- **What are the remaining release risks?** The exact Alpha reached Mongol victory in Studio on turn 14. The repository has no second-account acceptance record or independent classmate feedback.
 - **What did playtesters say?** No independent classmate observations are recorded yet, so do not invent findings or claim human-driven balance changes.
 
 ## Cross-subsystem one-sentence practice
@@ -58,6 +58,6 @@ Each member should explain all rows once, then answer follow-up questions about 
 
 Fill this only after the team runs the defense:
 
-| Date, exact commit/build hash | Presenters | Timed duration | Questions each person answered | Live demo result | Corrections before hand-in |
+| Date, exact commit/build hash | Presenters | Timed duration | Questions each person answered | Live demo result | Corrections recorded |
 | --- | --- | --- | --- | --- | --- |
-| Pending | Pending | Pending | Pending | Pending | Pending |
+| No rehearsal record archived | — | — | — | — | — | Pending |

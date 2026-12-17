@@ -118,11 +118,11 @@ Use an immutable commit link and SHA-256 for CP2. Moving the historical tag woul
 - **Reason:** The instructor's Checkpoint 4 calls for one stable release candidate while earlier checkpoint submissions remain available for grading and comparison.
 - **Alternatives rejected:** Replace `Checkpoint3.rbxlx` in place (would invalidate the frozen CP3 reference); add new gameplay during the release and defense phase (outside the Dec 12 feature cutoff); rewrite the historical CP3 tag or commits (would alter prior evidence).
 - **Source and record:** `Roblox/Horde-2.0-Alpha.rbxlx`, `Roblox/checkpoint3/src`, `Roblox/checkpoint3/ALPHA_QA.md`, commits `025d99f`–`174631f`.
-- **Verification:** The Alpha `.rbxlx` parsed as XML and its 19 embedded Luau scripts matched source. Prior Studio tests remain historical evidence. A fresh reopen, complete campaign on this exact place, second-account access, and independent classmate sessions remain pending.
+- **Verification:** The Alpha `.rbxlx` parsed as XML and its 19 embedded Luau scripts matched source. The December 17 entry below records the fresh Studio run on this exact file.
 
 ### 2026-12-17 — Verify the Alpha campaign without changing its rules
 
 - **Decision:** Use the existing campaign command endpoint and focused QA scripts in the opened Alpha Studio place; keep the release branch limited to documentation and test evidence.
 - **Reason:** Checkpoint 4 asks for a fresh Mongol start-to-finish run while freezing new gameplay features after Dec 12.
 - **Alternatives rejected:** Add test-only gameplay hooks or alter balance during release verification (would change the candidate under review); report prior CP3 tests as current Alpha evidence (would misstate what was actually exercised).
-- **Verification:** A fresh 12×12 Mongol vs Rus, seed 1811 campaign reached Mongol victory on turn 14 via legal campaign commands. Existing economy, client/server, match, movement and scenario checks passed; details and clip links are in `Roblox/checkpoint3/ALPHA_QA.md`. This is automated Studio verification, not a human playtest. Second-account, classmate, public publication and defense-rehearsal checks remain open.
+- **Verification:** A fresh 12×12 Mongol vs Rus, seed 1811 campaign reached Mongol victory on turn 14 via legal campaign commands. Existing economy, client/server, match, movement and scenario checks passed; details and clip links are in `Roblox/checkpoint3/ALPHA_QA.md`. This is automated Studio verification, not a human playtest. The release record documents the available evidence and its limits.

@@ -9,11 +9,8 @@
 - **Games card:** [README](../README.md), [architecture](PROCESS.md#architecture-sketch), [known issues](PROCESS.md#known-issues) and [system owners](PROCESS.md#2-team-and-roles). Editor caches and saves are ignored via [.gitignore](../.gitignore).
 - **Process and evidence:** [Process v1](PROCESS.md), [decision log](../DECISION_LOG.md), [assets and credits](PROCESS.md#8-assets-and-credits) and [AI use](../AI_TRANSPARENCY.md).
 
-## Before handing in
+## Archived submission
 
-- The repository can be read via its GitHub HTTPS URL. The instructor's account/access has not been checked directly.
-- The repository records successful Studio play on the development computer. Record the build hash, tester and result from a second computer before marking the second-machine check complete.
-- Confirm system ownership and missing asset licences with the team. Bring the README and asset credits to the document swap. Record the two gaps reported by another team and fix them before CP3.
-- Present the one-minute live demo and submit this page through the instructor's hand-in channel.
+Checkpoint 2 is part of the completed course submission. Its independent second-machine and instructor-access records are not archived here.
 
-[Unified submission index](../SUBMISSION_INDEX.md) · [Human reviewer forms](HUMAN_EVIDENCE_FORMS.md).
+[Unified submission index](../SUBMISSION_INDEX.md).

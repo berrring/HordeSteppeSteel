@@ -1,5 +1,7 @@
 # Horde: Steppe and Steel
 
+> Historical build. See the [submission index](../../SUBMISSION_INDEX.md) for the final Roblox Studio build.
+
 **Horde: Steppe & Steel** is a stylized low-poly 3D turn-based grand strategy game developed by Team Arsenal, set in medieval Eurasia (Steppe vs Steel).
 
 Lead one of 6 historical civilizations to dominance across the Great Steppe through territorial conquest, fortification development, economic administration, and combined-arms warfare.

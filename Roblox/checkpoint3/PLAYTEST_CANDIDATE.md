@@ -11,7 +11,7 @@
 | Common playtest setup | New campaign · Mongol Khanate vs Rus · 12×12 · seed `1811` · Normal animation speed |
 | Save scope | Checkpoints last for one Studio Play session. Persistent DataStore saves were cut from this checkpoint. |
 | Evidence | [Studio manual results](MANUAL_TESTING.md), [visual](VISUAL_POLISH.md), [performance](PERFORMANCE.md), [audio](AUDIO.md) |
-| Publication | CP3-RC1 remains the frozen Checkpoint 3 reference. GitHub `main` now contains the separate Horde 2.0 Alpha candidate at `174631f`. Cross-account access remains pending. |
+| Publication | CP3-RC1 remains the frozen Checkpoint 3 reference. The separately submitted Horde 2.0 Alpha is listed in the [final release record](../CHECKPOINT4_RELEASE.md). |
 
 Freeze applies to the place bytes and matching production source. Preserve the hash in each test record. If an asset-access repair or an evidence-based balance change updates the place, give the revision a new candidate ID and retain CP3-RC1 as the pre-change comparison.
 

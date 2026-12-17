@@ -1,5 +1,7 @@
 # Horde: Steppe and Steel — Godot edition
 
+> Historical build. See the [submission index](../../SUBMISSION_INDEX.md) for the final Roblox Studio build.
+
 A small turn-based grand strategy MVP in GDScript. The original full campaign
 has 12 connected provinces and six playable factions. The separate checkpoint
 demo has three provinces and is played as the Mongols. The older Unity plan is

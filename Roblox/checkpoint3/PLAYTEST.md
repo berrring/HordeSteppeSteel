@@ -1,5 +1,7 @@
 # Checkpoint 3 playtest sheet
 
+> Archived form from the course checkpoints. Empty fields indicate evidence not recorded in this repository. See the final [submission index](../../SUBMISSION_INDEX.md).
+
 Recruit four classmates outside Team Arsenal for one session each. Give each tester [CP3-RC1](PLAYTEST_CANDIDATE.md) with the same 12×12 Mongol vs Rus setup, seed 1811 and Normal animation speed. Read the instruction “Start the campaign and take a few turns.” Time from the start prompt and observe silently for the first two minutes. Use a tester code in the shared notes. Keep names and contact details outside the public repository.
 
 | Tester | Build, device, and orientation | First action and time | First point of confusion | Turns completed | Notes |

@@ -1,5 +1,7 @@
 # Team Arsenal evidence forms
 
+> Archived form from the course checkpoints. Empty fields indicate evidence not recorded in this repository. See the final [submission index](../SUBMISSION_INDEX.md).
+
 Record what actually happened. Use reviewer and tester codes in shared artifacts. Keep private account information, classmate identities and contact details outside GitHub. Every empty or pending row represents work still to be done.
 
 ## Team demonstrations and peer verification

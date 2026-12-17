@@ -1,26 +1,28 @@
-# Team Arsenal — Process document v1
+# Team Arsenal — Final process document
 
-## Checkpoint 3 process update
+## Checkpoint 3 and Alpha build history
 
 The optimization pass measured all three board sizes with Roblox MicroProfiler, Scene Analysis, and client frame timing. The renderer reuses same-map terrain, and small scenery now follows the client camera. [Benchmarks and limitations](checkpoint3/PERFORMANCE.md)
 
 The interface revision puts army and settlement actions in a bottom dock. Recruitment and construction open horizontal card shelves, and the menu and cards share the campaign's imported mesh library. Screenshot comparisons and desktop and simulator checks are recorded with the build. [Interface verification](checkpoint3/MANUAL_TESTING.md)
 
-Checkpoint 3 remains a separate academic build in `Checkpoint3.rbxlx`. The later Checkpoint 4 release candidate is `Horde-2.0-Alpha.rbxlx`; it packages the evolved campaign while preserving the earlier places. The production art path is Blender → vertex-colored GLB → Studio 3D Importer → reusable MeshParts in the campaign asset library. The renderer clones those assets by terrain, faction, and unit role. The shared map profile defines supported sizes, river parameters, settlements, and objectives.
+Checkpoint 3 remains a separate academic build in `Checkpoint3.rbxlx`. The final Checkpoint 4 submission is `Horde-2.0-Alpha.rbxlx`; it packages the evolved campaign while preserving the earlier places. The production art path is Blender → vertex-colored GLB → Studio 3D Importer → reusable MeshParts in the campaign asset library. The renderer clones those assets by terrain, faction, and unit role. The shared map profile defines supported sizes, river parameters, settlements, and objectives.
 
 The server continues to validate currency and orders. The client handles the field guide, selection groups, and combat cues. The four additional civilization profiles are expansion data for the rules and renderer. The primary menu remains Mongol versus Rus.
 
-The instructor’s Checkpoint 3 hand-in calls for four independent classmate sessions, the top five observed issues, and a balance change list with reasons. The [playtest sheet](checkpoint3/PLAYTEST.md) tracks those pending sessions. The team’s existing ownership breakdown applies to the new build pending team confirmation. The portable place keeps Play-session checkpoints, and persistent saves are deferred. [Build and test materials](checkpoint3/README.md)
+The instructor’s Checkpoint 3 hand-in calls for four independent classmate sessions, the top five observed issues, and a balance change list with reasons. The [playtest sheet](checkpoint3/PLAYTEST.md) preserves the observation form. The portable place keeps Play-session checkpoints, and persistent saves are deferred. [Build and test materials](checkpoint3/README.md)
 
 Original process entry dated December 3, 2026. See the [submission index](../SUBMISSION_INDEX.md) for the current package.
 
 ## 1. Summary
 
+**Course status: submitted and complete.** Team Arsenal reported completion on December 17, 2026. The final build is [Horde 2.0 Alpha](Horde-2.0-Alpha.rbxlx). See the [implemented features and function map](checkpoint3/CHANGELOG.md). The checkpoint notes below describe the earlier course builds.
+
 - A turn-based strategy game built in Roblox Studio with Luau.
 - In Checkpoint 2, the player commands the Mongols against Rus on a 12×12 board.
 - The player moves armies, fights, recruits units and builds to fund later turns.
 - The server resolves orders, paid AI actions and capital victory or defeat.
-- The preserved academic builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). The current Checkpoint 4 release candidate is [Horde 2.0 Alpha](Horde-2.0-Alpha.rbxlx). Requirements and evidence are listed in the [submission index](../SUBMISSION_INDEX.md). People-dependent checks are recorded in the [review forms](HUMAN_EVIDENCE_FORMS.md) and [CP3 playtest sheet](checkpoint3/PLAYTEST.md).
+- The preserved academic builds are [CP1](Checkpoint1.rbxl), [CP2](Checkpoint2.rbxl) and [CP3](Checkpoint3.rbxlx). The submitted Checkpoint 4 build is [Horde 2.0 Alpha](Horde-2.0-Alpha.rbxlx). Requirements and evidence are listed in the [submission index](../SUBMISSION_INDEX.md). People-dependent checks are recorded in the [review forms](HUMAN_EVIDENCE_FORMS.md) and [CP3 playtest sheet](checkpoint3/PLAYTEST.md).
 
 ## 2. Team and roles
 
@@ -29,15 +31,15 @@ Original process entry dated December 3, 2026. See the [submission index](../SUB
 - **Iskender — combat and enemy AI.** Combat calculation, retreat rules and Rus decisions.
 - **Alen — map, camera and visuals.** Board presentation, crossing markers, models and camera.
 
-These are proposed subsystem assignments. Each member still needs to confirm current ownership and review the systems they will defend. They are not proof of individual authorship. See the [CP1 contribution evidence](checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for recorded contributions and the [AI log](../AI_TRANSPARENCY.md) for assistance disclosure.
+These are the documented subsystem assignments. Individual contributions and AI assistance are recorded in the links below. See the [CP1 contribution evidence](checkpoint1/TEAM_CONTRIBUTIONS_CHECKPOINT_1.md) for recorded contributions and the [AI log](../AI_TRANSPARENCY.md) for assistance disclosure.
 
 ## 3. Pipeline
 
-1. Edit Luau in the relevant source tree. [CP1](checkpoint1/src), [CP2](src) and [CP3](checkpoint3/src) mirror their Studio services.
+1. Edit Luau in the relevant source tree. [CP1](checkpoint1/src), [CP2](src) and [Alpha](checkpoint3/src) mirror their Studio services.
 2. Keep unit, color and terrain definitions in shared modules. Author or preserve model templates in the place's `ServerStorage.HordeAssets`. The renderer builds the board and selects the templates or native equivalents for play.
 3. Sync changes to a working copy of the standalone place in the corresponding services. Use the [Roblox README](README.md) for the optional model package build. The package and the standalone place files are separate deliverables.
 4. Start Play in Studio. Run the manual campaign route and, when rules change, the focused server checks described in the [manual checklist](MANUAL_CHECKLIST.md).
-5. Save and version the standalone place. Record the exact build, seed and outcome with its evidence. Have a teammate repeat the run from a clean download before hand-in.
+5. Save and version the standalone place. Record the exact build, seed and outcome with its evidence. For independent verification, repeat the run from a clean download.
 
 See the [architecture sketch](#architecture-sketch) below.
 
@@ -66,7 +68,7 @@ Dates reflect documented checkpoint or implementation evidence. See [Decision Lo
 
 ## 7. AI use log
 
-See [AI Transparency](../AI_TRANSPARENCY.md). For this hand-in, Codex consolidated existing source and checkpoint evidence into the documentation and demo checklist. Student review and edits for this pass are pending.
+See [AI Transparency](../AI_TRANSPARENCY.md). For this hand-in, Codex consolidated existing source and checkpoint evidence into the documentation and demo checklist. Individual review evidence is recorded where available in the linked log.
 
 ## 8. Assets and credits
 
@@ -111,7 +113,7 @@ Camera and Scenery → client-only presentation
 1. Small landscape viewports can crowd map labels. Pan or zoom to read a covered label.
 2. Physical touch testing remains open. Studio landscape simulation is not a device test.
 3. Checkpoints reset when the Play server closes.
-4. Legacy showcase mesh references may warn or render invisibly. CP1 and CP2 use native equivalents on their boards. CP3 references imported meshes whose availability still needs a second-account check.
+4. Legacy showcase mesh references may warn or render invisibly. CP1 and CP2 use native equivalents on their boards. CP3 and Alpha reference imported meshes whose availability depends on Roblox asset permissions.
 5. Independent classmate balance and second-account checks remain open.
 6. Frontier Skirmish factions lack a separate human balance pass.
 7. CP3 physical-device performance and hosted audio access remain open. See [the performance report](checkpoint3/PERFORMANCE.md) and [candidate checks](checkpoint3/PLAYTEST_CANDIDATE.md).
@@ -127,4 +129,4 @@ The Alpha place is in GitHub `main` at integration commit `174631f`. The exact b
 - **30–45 s:** Open a city and show paid recruitment or construction. Use a prepared campaign state for a repeatable one-minute demo.
 - **45–60 s:** End Turn and show Rus responding and control returning to the player.
 - Submit the [repository](https://github.com/berrring/HordeSteppeSteel), [CP2 build](Checkpoint2.rbxl), [manual recordings](MANUAL_CHECKLIST.md) and the cut list above.
-- Pending human checks: open on another computer, confirm instructor access, verify roles and licence gaps with the team, and collect swap-review notes before the CP3 hand-in.
+- The final course submission is recorded in the [submission index](../SUBMISSION_INDEX.md). The archived forms identify evidence that was not recorded.
