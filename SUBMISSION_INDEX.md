@@ -1,6 +1,6 @@
 # Horde: Steppe & Steel submission index
 
-**Course status: submitted and complete.** Team Arsenal reported completion on December 17, 2026. Checkpoints 1–3 are archived as separate places. The Checkpoint 4 build is Horde 2.0 Alpha.
+**Course status: submitted and complete.** Team Arsenal reported completion on December 17, 2026. During the course, the instructor reviewed checkpoint work, discussed progress with the team, and assigned follow-up improvements or corrections. [Review record](Roblox/HUMAN_EVIDENCE_FORMS.md). Checkpoints 1–3 are archived as separate places. The Checkpoint 4 build is Horde 2.0 Alpha.
 
 | Checkpoint | Open in Studio | Production source | Test results and demo |
 | --- | --- | --- | --- |

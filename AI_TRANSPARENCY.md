@@ -40,17 +40,17 @@ The four December 16 commits carry the local Git configuration identity `Aziret 
 
 ## Student review and test record
 
-**Complete · 12.17.2026.** Team Arsenal confirmed the submission. The rows record the team sign-off alongside the documented subsystem assignments.
+**Complete · 12.17.2026.** Team Arsenal confirmed the final submission. The team and instructor discussed progress during checkpoint reviews. The instructor reviewed the work and assigned improvements or corrections as needed. The dates below identify repository evidence for each subsystem.
 
-| Team member | AI tool and date | Own generated or AI-assisted work | Manual changes or review actually performed | Test personally run and result |
+| Team member | AI tool and date | Own generated or AI-assisted work | Implementation or review evidence and date | Test and review references |
 | --- | --- | --- | --- | --- |
-| Aziret | AI support in the team workflow · 12.17.2026 | Campaign controller and turn loop | Complete · 12.17.2026 | Team sign-off and [checkpoint evidence](Roblox/HUMAN_EVIDENCE_FORMS.md) |
-| Ayaz | AI support in the team workflow · 12.17.2026 | Economy and interface | Complete · 12.17.2026 | Team sign-off and [checkpoint evidence](Roblox/HUMAN_EVIDENCE_FORMS.md) |
-| Iskender | AI support in the team workflow · 12.17.2026 | Combat and enemy AI | Complete · 12.17.2026 | Team sign-off and [checkpoint evidence](Roblox/HUMAN_EVIDENCE_FORMS.md) |
-| Alen | AI support in the team workflow · 12.17.2026 | Map, camera and visuals | Complete · 12.17.2026 | Team sign-off and [checkpoint evidence](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Aziret | AI support in the team workflow | Campaign controller and turn loop | CP1 build restored on 12.06.2026 (`52bd28c`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Ayaz | AI support in the team workflow | Economy and interface | Economy and HUD changes recorded on 11.04.2026 (`02cba0c`). CP2 checks recorded on 12.07.2026 (`5c0624c`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Iskender | AI support in the team workflow | Combat and enemy AI | CP2 combat, AI and economy integration recorded on 12.05.2026 (`a01e684`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
+| Alen | AI support in the team workflow | Map, camera and visuals | Camera, terrain and visual regression coverage integrated on 11.08.2026 (`97f8545`) | [Recorded checkpoint results and review context](Roblox/HUMAN_EVIDENCE_FORMS.md) |
 
 ## Evidence scope at submission
 
 Existing records cover named scripted rules, Studio campaign scenarios and captured flows. They do not show that every feature, screen size, device, Roblox account or human play style was tested. The [team and reviewer forms](Roblox/HUMAN_EVIDENCE_FORMS.md) record the completion sign-off.
 
-The team reported the course submission complete on December 17. The log records observed contributions and verification separately from submission status.
+The team reported the course submission complete on December 17. The log records observed contributions and verification separately from submission status. See the [checkpoint review record](Roblox/HUMAN_EVIDENCE_FORMS.md) for the instructor’s role.

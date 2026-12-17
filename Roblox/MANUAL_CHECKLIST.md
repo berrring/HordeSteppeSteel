@@ -36,4 +36,4 @@ The fresh run returned 19 smoke and 17 focused checks. Direct endpoint observati
 - [Defeat](evidence/checkpoint2/defeat-01.mp4)
 - Victory [part 1](evidence/checkpoint2/victory-01.mp4), [part 2](evidence/checkpoint2/victory-02.mp4), [part 3](evidence/checkpoint2/victory-03.mp4)
 
-**Complete · 12.17.2026.** Team Arsenal confirmed the checkpoint review. The Studio results above remain the dated technical record.
+**Recorded Studio verification · 12.07.2026 (`5c0624c`).** See the [checkpoint review record](HUMAN_EVIDENCE_FORMS.md) for the team and instructor review context.
