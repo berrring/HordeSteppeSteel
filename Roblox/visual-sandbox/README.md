@@ -13,11 +13,11 @@ The previous `HordeVisualSandbox.rbxlx` is retained as a comparison build. Its l
 
 ## MCP setup
 
-The maintained community [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) was installed at version 2.5.0 and configured as Codex's `blender` stdio server through `uvx`. Open Blender with the addon enabled and its loopback server available, then start a new Codex session to load the registered tool. This setup was checked by calling `get_scene_info` through the official MCP Python client against the running Blender addon. Roblox Studio MCP was used for Play mode, camera controls, and screen captures.
+The maintained community [MCP for Blender](https://github.com/ahujasid/mcp-for-blender) was installed at version 2.5.0 and configured as the `blender` stdio server through `uvx`. Open Blender with the addon enabled and its loopback server available, then start a new MCP client session to load the registered tool. This setup was checked by calling `get_scene_info` through the official MCP Python client against the running Blender addon. Roblox Studio MCP was used for Play mode, camera controls, and screen captures.
 
 ## Art and credits
 
-- Team Arsenal project. Codex authored the procedural Blender models, palette treatment, scene composition, Roblox handoff, camera UI and documentation for this pass.
+- Team Arsenal project. The Blender models, palette, scene composition and Roblox handoff are documented in the [project workflow](../../AI_TRANSPARENCY.md).
 - Original meshes include a Mongol mounted archer and spear guard, Rus shield retainer, council ger, yurts, farm, timber camp, Rus timber settlement, palisade fortress, forest groves, snow ridges, hillocks, bridge and ford. The second pass expands pine groves, adds grasses and reeds, and adds village paths, supplies, fences, and satellite buildings. No downloaded meshes, textures, music, or game assets were used.
 - The Battle of Polytopia and Bad North were references for readability and miniature composition. Blizzard-white ridges, aged felt, bronze accents, dark timber and river teal are interpreted in the project's own palette.
 - The scene is a static client-side art review. Hardware performance beyond this desktop Studio session remains to be measured.

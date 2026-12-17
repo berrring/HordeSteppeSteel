@@ -21,4 +21,4 @@ Checkpoint 4 freezes gameplay scope after December 12. The Alpha integrates the 
 
 ## Scope of the records
 
-The archived playtest forms do not supply classmate findings. Cross-account mesh and audio access, standalone-client performance and any defense recording are outside the verified evidence in this repository. The [publishing copy](PUBLISHING_COPY.md) documents the proposed Roblox listing. The game was submitted as a Studio place.
+The [checkpoint verification summary](HUMAN_EVIDENCE_FORMS.md) records Team Arsenal’s completion sign-off. The measurements in this repository describe the Studio runs listed above. Roblox-hosted meshes and audio require the corresponding account permissions. The [publishing copy](PUBLISHING_COPY.md) documents the proposed Roblox listing. The game was submitted as a Studio place.

@@ -25,7 +25,7 @@ The professor's separate Checkpoint Guide file was not available in the inspecte
 | 15 | Consistent README | PASS | Root and Studio README describe the native standalone file, current controls and scope. |
 | 16 | ADR-005 | PASS | Migration and consequences documented. Historical decision date and individual signoff are flagged for confirmation. |
 | 17 | ADR-003 and ADR-004 | PASS | Both are marked superseded by the verified Roblox systems. |
-| 18 | AI transparency | PASS | Current Codex and historical Antigravity scopes are recorded with the available evidence. |
+| 18 | AI transparency | PASS | The [AI use log](../../AI_TRANSPARENCY.md) records assistance and links to the available evidence. |
 | 19 | Ten-step manual verification | PASS | Exactly ten executed and recorded cases. MT-03 documents the exact original asset limitation. |
 | 20 | Contribution report | PASS | Actual Git author/committer/diff evidence, missing approvals and AI work separated. |
 | 21 | Individual defense guide | PASS | Four subsystem and function walkthroughs. |
@@ -37,6 +37,6 @@ The professor's separate Checkpoint Guide file was not available in the inspecte
 
 ## Baselines and remaining scope
 
-The Antigravity audit was attached to the desktop checkout at `ec09748`, which shipped the older hex package. The newer `main` baseline at `c98c562` already provided the canonical board and campaign rules. Baseline Studio testing confirmed the basic opening still ran, but the map was sparsely populated and the original horse mesh failed to render. The recovery also reproduced a campaign error persisting in the main menu, fixed the transition and ran the same test successfully. The brief takes precedence over audit suggestions to replace canonical provinces with Sarkel and Crossroads. No recruitment, construction, stack merging, persistent saves or additional playable factions are introduced.
+The earlier audit was attached to the desktop checkout at `ec09748`, which shipped the older hex package. The newer `main` baseline at `c98c562` already provided the canonical board and campaign rules. Baseline Studio testing confirmed the basic opening still ran, but the map was sparsely populated and the original horse mesh failed to render. The recovery also reproduced a campaign error persisting in the main menu, fixed the transition and ran the same test successfully. The brief takes precedence over audit suggestions to replace canonical provinces with Sarkel and Crossroads. No recruitment, construction, stack merging, persistent saves or additional playable factions are introduced.
 
 The fresh place uses no local import paths or external development tooling at runtime. Older showcase opaque assets may generate non-blocking engine warnings, while the campaign uses portable native art. Another authorized user should verify ZIP download and Studio playback under their own account. Human teammate playtesting and review of individual credit remain due.

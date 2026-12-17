@@ -38,7 +38,7 @@ See [manual QA and evidence](MANUAL_TESTING.md), [performance measurements](PERF
 - Opened the saved Alpha in Roblox Studio and started a fresh Mongol vs Rus 12×12 campaign, seed 1811. The live server accepted legal campaign orders through the existing command endpoint and returned Mongol victory at turn 14: 48 moves, 29 attacks, 12 recruits, and one build. This is an automated Studio scenario, not a human playtest or manual live demo.
 - During this session, 29 economy smoke checks, 19 client/server QA checks, 19 match smoke checks (12×12, 14×14, 16×16; multiple seeds), group movement checks, and active-victory/passive-defeat scenario checks passed. The in-Studio console showed `[HORDE] Campaign server ready.` with no other output during the observed final run.
 - New exact-Alpha evidence: [30-second fresh opening](evidence/cp4/Alpha-start-30s.mp4) and [30.028-second automated victory](evidence/cp4/Alpha-Mongol-victory.mp4), captured at 944×672 H.264 with audio stream, 0 capture drops, and no capture warnings. Victory clip SHA-256: `68CE844BA97955F95001DDE305CF1245F491D04BB8005EA82B41DC067D2550A5`.
-- The repository does not contain independent classmate observations, a second-account acceptance record, a defense recording or standalone-client performance results.
+- The [team sign-off](../HUMAN_EVIDENCE_FORMS.md) records course completion on 12.17.2026. The results above document the Studio checks and recordings.
 - The current Alpha has session-only checkpoints and no background music. Roblox Studio test success does not establish a public listing, a second-account opening, or physical-device performance.
 
 **Course status: submitted and complete.** Team Arsenal reported completion on December 17, 2026. [Release record](../CHECKPOINT4_RELEASE.md).

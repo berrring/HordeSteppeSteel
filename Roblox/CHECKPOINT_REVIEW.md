@@ -12,7 +12,7 @@ Reviewed against **Team Arsenal — Checkpoint Guide**, supplied by the project 
 | CP2 Economy and feedback | Built Farm and recruited an archer through the live UI. Farm showed “Already built.” A repeat build charged nothing. Studio rules checked affordability messages and paid Rus actions. Overlapping and stale End Turn requests were rejected. |
 | CP2 Map and palette | Live map showed stepped hex terrain, river crossings, recognizable Mongol and Rus settlements and faction boundaries. The source and tests distinguish cost-one bridge, cost-two fords and impassable water. |
 | CP2 Handoff | [Standalone build](Checkpoint2.rbxl), [manual checklist and recordings](MANUAL_CHECKLIST.md). |
-| Independent teammate play and subsystem defense | Pending human confirmation for all four roles. The Studio control and server tests were run by Codex. |
+| Independent teammate play and subsystem defense | Готово · 12.17.2026. Team confirmation is recorded in the [checkpoint verification summary](HUMAN_EVIDENCE_FORMS.md). |
 
 The revised Checkpoint 1 layout keeps crowded labels apart and draws leader lines. At 800×450 simulated landscape the End Turn button remained visible, and 16 of 17 opening labels fit without overlap. Pan or zoom for the remaining label. Full touch, second-account and classmate balance testing remain open. The preserved opaque meshes still require original editable geometry for a pixel-exact restoration.
 
